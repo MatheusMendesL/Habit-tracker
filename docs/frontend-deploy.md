@@ -15,6 +15,45 @@ npm start
 O frontend não possui mocks: login, hábitos, rotinas, histórico, estatísticas,
 perfil e relacionamentos sociais usam somente endpoints existentes.
 
+## Estrutura do frontend
+
+```text
+frontend/src/app/
+├── components/layout/       # shell, sidebar e navegação
+├── pages/                   # telas roteadas da aplicação
+│   ├── auth/
+│   ├── dashboard/
+│   ├── habits/
+│   ├── history/
+│   ├── profile/
+│   └── social/
+└── core/
+    ├── guards/              # proteção de rotas
+    ├── interceptors/        # autenticação JWT e refresh
+    ├── models/              # contratos TypeScript
+    └── services/            # API base e serviços por domínio
+```
+
+## Testes e build
+
+```bash
+cd frontend
+npm ci
+npx prettier --check .
+npm test -- --watch=false
+npm run build -- --configuration production
+```
+
+Para validar a imagem Docker localmente:
+
+```bash
+docker build -t habit-tracker-frontend:local frontend
+docker run --rm -p 8088:80 habit-tracker-frontend:local
+```
+
+Depois, abra `http://localhost:8088`. A API continua sendo acessada pelo
+prefixo `/api/v1` e precisa estar disponível através do Nginx da stack.
+
 ## GitHub Actions
 
 O workflow `Validate project` roda em pull requests e pushes para `main`/`develop`:
