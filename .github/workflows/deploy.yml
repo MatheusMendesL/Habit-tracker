@@ -1,31 +1,63 @@
-# name: Deploy API
+name: Validate project
 
-# on:
-#  push:
-#    branches:
-#      - main
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
 
-# Add the secrets in the GitHub repository
+permissions:
+  contents: read
 
-#jobs:
-#  deploy:
-#    runs-on: ubuntu-latest
+jobs:
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx prettier --check .
+      - run: npm test -- --watch=false
+      - run: npm run build -- --configuration production
+      - name: Build frontend image
+        run: docker build -t habit-tracker-frontend:ci .
 
-#    steps:
-#      - name: Deploy na Oracle Cloud
-#        uses: appleboy/ssh-action@v1.2.2
+  backend:
+    name: Backend checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - name: Test Go modules
+        run: |
+          for module in backend/gateway backend/services/shared backend/services/habit-service backend/services/social-service backend/services/stats-service backend/services/user-service; do
+            (cd "$module" && go test ./... && go build ./...)
+          done
+      - name: Test auth service
+        working-directory: backend/services/auth-service
+        run: npm ci && npm test --if-present
 
-#        with:
-#          host: ${{ secrets.HOST }}
-#          username: ${{ secrets.USERNAME }}
-#          key: ${{ secrets.SSH_KEY }}
-
-#          script: |
-#            cd ~/habit-tracker
-
-#            git pull origin main
-
-#            docker compose -f backend/infra/compose/prod/docker-compose.yaml down
-
-#            docker compose -f backend/infra/compose/prod/docker-compose.yaml up -d --build
+  infrastructure:
+    name: Infrastructure validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose files
+        run: |
+          ROUTE_ROOT="$GITHUB_WORKSPACE" ROUTE_DOCKER="$GITHUB_WORKSPACE/backend/services" \
+            docker compose -f infra/compose/dev/docker-compose.yaml config -q
+          ROUTE_ROOT="$GITHUB_WORKSPACE" ROUTE_DOCKER="$GITHUB_WORKSPACE/backend/services" \
+            docker compose -f infra/compose/prod/docker-compose.yaml config -q
+      - name: Validate Nginx configuration
+        run: docker run --rm -v "$PWD/infra/nginx:/etc/nginx:ro" nginx:1.29-alpine nginx -t
 #
