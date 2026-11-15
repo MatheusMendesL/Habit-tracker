@@ -1,8 +1,9 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import { DomainService } from './core/domain.service';
-import { Habit, Routine } from './core/models';
+import { HabitService } from '../../core/services/habit.service';
+import { RoutineService } from '../../core/services/routine.service';
+import { Habit, Routine } from '../../core/models/models';
 
 @Component({
   selector: 'app-habits',
@@ -287,7 +288,8 @@ import { Habit, Routine } from './core/models';
   ],
 })
 export class HabitsComponent implements OnInit {
-  private readonly service = inject(DomainService);
+  private readonly habitService = inject(HabitService);
+  private readonly routineService = inject(RoutineService);
   private readonly fb = inject(FormBuilder);
   readonly habits = signal<Habit[]>([]);
   readonly routines = signal<Routine[]>([]);
@@ -302,15 +304,15 @@ export class HabitsComponent implements OnInit {
     this.load();
   }
   load(): void {
-    this.service.habits().subscribe({
+    this.habitService.list().subscribe({
       next: (r) => this.habits.set(r.habits || []),
       error: () => this.error.set('Não foi possível carregar os hábitos.'),
     });
-    this.service.routines().subscribe({ next: (r) => this.routines.set(r.routines || []) });
+    this.routineService.list().subscribe({ next: (r) => this.routines.set(r.routines || []) });
   }
   createHabit(): void {
     if (this.habitForm.invalid) return;
-    this.service.createHabit(this.habitForm.getRawValue()).subscribe({
+    this.habitService.create(this.habitForm.getRawValue()).subscribe({
       next: () => {
         this.message.set('Hábito criado com sucesso.');
         this.habitForm.reset();
@@ -321,14 +323,14 @@ export class HabitsComponent implements OnInit {
     });
   }
   completeHabit(habit: Habit): void {
-    this.service.completeHabit(habit.id, new Date().toISOString()).subscribe({
+    this.habitService.complete(habit.id, new Date().toISOString()).subscribe({
       next: () => this.message.set(`"${habit.name}" concluído hoje!`),
       error: () => this.error.set('Não foi possível registrar a conclusão.'),
     });
   }
   deleteHabit(habit: Habit): void {
     if (!confirm(`Excluir "${habit.name}"?`)) return;
-    this.service.deleteHabit(habit.id).subscribe({
+    this.habitService.remove(habit.id).subscribe({
       next: () => this.load(),
       error: () => this.error.set('Não foi possível excluir o hábito.'),
     });
@@ -336,13 +338,13 @@ export class HabitsComponent implements OnInit {
   createRoutine(): void {
     const name = prompt('Nome da rotina');
     if (!name?.trim()) return;
-    this.service.createRoutine(name.trim()).subscribe({
+    this.routineService.create(name.trim()).subscribe({
       next: () => this.load(),
       error: () => this.error.set('Não foi possível criar a rotina.'),
     });
   }
   deleteRoutine(routine: Routine): void {
     if (!confirm(`Excluir "${routine.name}"?`)) return;
-    this.service.deleteRoutine(routine.id).subscribe({ next: () => this.load() });
+    this.routineService.remove(routine.id).subscribe({ next: () => this.load() });
   }
 }

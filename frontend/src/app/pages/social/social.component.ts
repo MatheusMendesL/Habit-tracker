@@ -1,8 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DomainService } from './core/domain.service';
-import { AuthService } from './core/auth.service';
-import { User } from './core/models';
+import { SocialService } from '../../core/services/social.service';
+import { AuthService } from '../../core/services/auth.service';
+import { User } from '../../core/models/models';
 
 @Component({
   selector: 'app-social',
@@ -171,7 +171,7 @@ import { User } from './core/models';
   ],
 })
 export class SocialComponent {
-  private readonly service = inject(DomainService);
+  private readonly socialService = inject(SocialService);
   private readonly auth = inject(AuthService);
   query = '';
   readonly results = signal<User[]>([]);
@@ -179,7 +179,7 @@ export class SocialComponent {
   readonly message = signal('');
   search(): void {
     if (!this.query.trim()) return;
-    this.service.searchUsers(this.query.trim()).subscribe({
+    this.socialService.searchUsers(this.query.trim()).subscribe({
       next: ({ users }) => {
         this.results.set((users || []).filter((user) => user.id !== this.auth.user()?.id));
         this.searched.set(true);
@@ -187,7 +187,7 @@ export class SocialComponent {
     });
   }
   follow(person: User): void {
-    this.service
+    this.socialService
       .follow(person.id)
       .subscribe({ next: () => this.message.set(`Agora você segue ${person.name}.`) });
   }

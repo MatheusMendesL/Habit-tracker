@@ -2,7 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { ApiService } from './api.service';
-import { AuthPayload, User } from './models';
+import { AuthPayload, User } from '../models/models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

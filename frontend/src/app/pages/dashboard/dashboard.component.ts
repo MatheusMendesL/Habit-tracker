@@ -2,9 +2,11 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { DomainService } from './core/domain.service';
-import { AuthService } from './core/auth.service';
-import { Habit, Routine, Stats } from './core/models';
+import { AuthService } from '../../core/services/auth.service';
+import { HabitService } from '../../core/services/habit.service';
+import { RoutineService } from '../../core/services/routine.service';
+import { StatsService } from '../../core/services/stats.service';
+import { Habit, Routine, Stats } from '../../core/models/models';
 
 @Component({
   selector: 'app-dashboard',
@@ -303,7 +305,9 @@ import { Habit, Routine, Stats } from './core/models';
 })
 export class DashboardComponent implements OnInit {
   readonly auth = inject(AuthService);
-  private readonly service = inject(DomainService);
+  private readonly habitService = inject(HabitService);
+  private readonly routineService = inject(RoutineService);
+  private readonly statsService = inject(StatsService);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly habits = signal<Habit[]>([]);
@@ -311,9 +315,9 @@ export class DashboardComponent implements OnInit {
   readonly stats = signal<Stats | null>(null);
   ngOnInit(): void {
     forkJoin({
-      habits: this.service.habits(),
-      routines: this.service.routines(),
-      stats: this.service.stats(),
+      habits: this.habitService.list(),
+      routines: this.routineService.list(),
+      stats: this.statsService.get(),
     }).subscribe({
       next: (data) => {
         this.habits.set(data.habits.habits || []);

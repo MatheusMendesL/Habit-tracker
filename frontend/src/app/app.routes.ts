@@ -1,12 +1,12 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/auth.guard';
-import { LayoutComponent } from './layout.component';
-import { AuthPageComponent } from './auth-page.component';
-import { DashboardComponent } from './dashboard.component';
-import { HabitsComponent } from './habits.component';
-import { HistoryComponent } from './history.component';
-import { ProfileComponent } from './profile.component';
-import { SocialComponent } from './social.component';
+import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { LayoutComponent } from './components/layout/layout.component';
+import { AuthPageComponent } from './pages/auth/auth-page.component';
+import { DashboardComponent } from './pages/dashboard/dashboard.component';
+import { HabitsComponent } from './pages/habits/habits.component';
+import { HistoryComponent } from './pages/history/history.component';
+import { ProfileComponent } from './pages/profile/profile.component';
+import { SocialComponent } from './pages/social/social.component';
 
 export const routes: Routes = [
   { path: 'login', component: AuthPageComponent, canActivate: [guestGuard] },

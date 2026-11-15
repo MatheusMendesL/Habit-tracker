@@ -1,8 +1,8 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AuthService } from './core/auth.service';
-import { DomainService } from './core/domain.service';
-import { User } from './core/models';
+import { AuthService } from '../../core/services/auth.service';
+import { UserService } from '../../core/services/user.service';
+import { User } from '../../core/models/models';
 
 @Component({
   selector: 'app-profile',
@@ -144,7 +144,7 @@ import { User } from './core/models';
 })
 export class ProfileComponent implements OnInit {
   private readonly auth = inject(AuthService);
-  private readonly service = inject(DomainService);
+  private readonly userService = inject(UserService);
   private readonly fb = inject(FormBuilder);
   readonly user = signal<User | null>(this.auth.user());
   readonly message = signal('');
@@ -156,7 +156,7 @@ export class ProfileComponent implements OnInit {
   ngOnInit(): void {
     const id = this.auth.user()?.id;
     if (!id) return;
-    this.service.profile(id).subscribe({
+    this.userService.get(id).subscribe({
       next: ({ user }) => {
         this.user.set(user);
         this.form.patchValue(user);
@@ -167,7 +167,7 @@ export class ProfileComponent implements OnInit {
   save(): void {
     const id = this.auth.user()?.id;
     if (!id || this.form.invalid) return;
-    this.service.updateProfile(id, this.form.getRawValue()).subscribe({
+    this.userService.update(id, this.form.getRawValue()).subscribe({
       next: ({ user }) => {
         this.user.set(user);
         localStorage.setItem('user', JSON.stringify(user));

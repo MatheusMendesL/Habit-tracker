@@ -1,8 +1,9 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { forkJoin } from 'rxjs';
-import { DomainService } from './core/domain.service';
-import { Habit, HabitLog, Routine, RoutineLog } from './core/models';
+import { HabitService } from '../../core/services/habit.service';
+import { RoutineService } from '../../core/services/routine.service';
+import { Habit, HabitLog, Routine, RoutineLog } from '../../core/models/models';
 
 @Component({
   selector: 'app-history',
@@ -133,16 +134,17 @@ import { Habit, HabitLog, Routine, RoutineLog } from './core/models';
   ],
 })
 export class HistoryComponent implements OnInit {
-  private readonly service = inject(DomainService);
+  private readonly habitService = inject(HabitService);
+  private readonly routineService = inject(RoutineService);
   readonly loading = signal(true);
   readonly habitEntries = signal<{ id: string; name: string; date: string }[]>([]);
   readonly routineEntries = signal<{ id: string; name: string; date: string }[]>([]);
   ngOnInit(): void {
-    forkJoin({ habits: this.service.habits(), routines: this.service.routines() }).subscribe({
+    forkJoin({ habits: this.habitService.list(), routines: this.routineService.list() }).subscribe({
       next: (data) => {
-        const habitRequests = data.habits.habits.map((habit) => this.service.habitLogs(habit.id));
+        const habitRequests = data.habits.habits.map((habit) => this.habitService.logs(habit.id));
         const routineRequests = data.routines.routines.map((routine) =>
-          this.service.routineLogs(routine.id),
+          this.routineService.logs(routine.id),
         );
         forkJoin({
           habitLogs: habitRequests.length ? forkJoin(habitRequests) : [[]],
