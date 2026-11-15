@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { HabitService } from '../../core/services/habit.service';
 import { RoutineService } from '../../core/services/routine.service';
@@ -317,7 +317,7 @@ export class DashboardComponent implements OnInit {
     forkJoin({
       habits: this.habitService.list(),
       routines: this.routineService.list(),
-      stats: this.statsService.get(),
+      stats: this.statsService.get().pipe(catchError(() => of({ stats: null }))),
     }).subscribe({
       next: (data) => {
         this.habits.set(data.habits.habits || []);

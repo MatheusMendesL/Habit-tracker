@@ -39,6 +39,25 @@ import { Habit, Routine } from '../../core/models/models';
         </div>
       </form>
     }
+    @if (showRoutineForm()) {
+      <form
+        class="create-form panel routine-form"
+        [formGroup]="routineForm"
+        (ngSubmit)="createRoutine()"
+      >
+        <h2>Nova rotina</h2>
+        <p class="form-help">Agrupe seus hábitos em uma rotina para acompanhar sua evolução.</p>
+        <label
+          >Nome da rotina<input formControlName="name" placeholder="Ex.: Rotina da manhã"
+        /></label>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="showRoutineForm.set(false)">
+            Cancelar
+          </button>
+          <button class="primary-button" [disabled]="routineForm.invalid">Criar rotina</button>
+        </div>
+      </form>
+    }
     <div class="section-title">
       <h2>
         Hábitos <span>{{ habits().length }}</span>
@@ -66,7 +85,9 @@ import { Habit, Routine } from '../../core/models/models';
       <h2>
         Rotinas <span>{{ routines().length }}</span>
       </h2>
-      <button class="secondary-button" (click)="createRoutine()">+ Criar rotina</button>
+      <button class="secondary-button" (click)="showRoutineForm.set(!showRoutineForm())">
+        + Criar rotina
+      </button>
     </div>
     <div class="routine-list">
       @for (routine of routines(); track routine.id) {
@@ -134,6 +155,14 @@ import { Habit, Routine } from '../../core/models/models';
       .section-title h2 {
         color: #152238;
         font-size: 17px;
+      }
+      .form-help {
+        color: #8993a5;
+        font-size: 12px;
+        margin: -5px 0 18px;
+      }
+      .routine-form {
+        max-width: 620px;
       }
       .form-grid {
         display: grid;
@@ -294,11 +323,15 @@ export class HabitsComponent implements OnInit {
   readonly habits = signal<Habit[]>([]);
   readonly routines = signal<Routine[]>([]);
   readonly showHabitForm = signal(false);
+  readonly showRoutineForm = signal(false);
   readonly message = signal('');
   readonly error = signal('');
   readonly habitForm = this.fb.nonNullable.group({
     name: ['', Validators.required],
     description: [''],
+  });
+  readonly routineForm = this.fb.nonNullable.group({
+    name: ['', Validators.required],
   });
   ngOnInit(): void {
     this.load();
@@ -308,9 +341,10 @@ export class HabitsComponent implements OnInit {
       next: (r: { habits: any }) => this.habits.set(r.habits || []),
       error: () => this.error.set('Não foi possível carregar os hábitos.'),
     });
-    this.routineService
-      .list()
-      .subscribe({ next: (r: { routines: any }) => this.routines.set(r.routines || []) });
+    this.routineService.list().subscribe({
+      next: (r: { routines: any }) => this.routines.set(r.routines || []),
+      error: () => this.error.set('Não foi possível carregar as rotinas.'),
+    });
   }
   createHabit(): void {
     if (this.habitForm.invalid) return;
@@ -338,10 +372,14 @@ export class HabitsComponent implements OnInit {
     });
   }
   createRoutine(): void {
-    const name = prompt('Nome da rotina');
-    if (!name?.trim()) return;
-    this.routineService.create(name.trim()).subscribe({
-      next: () => this.load(),
+    if (this.routineForm.invalid) return;
+    this.routineService.create(this.routineForm.getRawValue().name.trim()).subscribe({
+      next: () => {
+        this.message.set('Rotina criada com sucesso.');
+        this.routineForm.reset();
+        this.showRoutineForm.set(false);
+        this.load();
+      },
       error: () => this.error.set('Não foi possível criar a rotina.'),
     });
   }
