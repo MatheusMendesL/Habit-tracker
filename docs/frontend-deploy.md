@@ -12,6 +12,9 @@ npm ci
 npm start
 ```
 
+Com o `npm start`, o proxy de desenvolvimento encaminha `/api/*` para o
+Nginx do backend em `http://localhost:80`.
+
 O frontend não possui mocks: login, hábitos, rotinas, histórico, estatísticas,
 perfil e relacionamentos sociais usam somente endpoints existentes.
 
