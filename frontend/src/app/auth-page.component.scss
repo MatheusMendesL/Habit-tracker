@@ -1,0 +1,141 @@
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 0.75fr;
+  background: #fff;
+}
+.auth-card {
+  width: min(420px, 80%);
+  align-self: center;
+  justify-self: center;
+}
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #152238;
+  text-decoration: none;
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 65px;
+}
+.auth-brand span:last-child {
+  color: #635bff;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #fff;
+  border-radius: 11px;
+  background: #635bff;
+}
+.eyebrow {
+  color: #635bff;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  font-weight: 800;
+}
+.auth-heading h1 {
+  margin: 12px 0;
+  color: #152238;
+  font-size: 35px;
+  line-height: 1.12;
+}
+.muted {
+  color: #8892a4;
+  line-height: 1.6;
+}
+.auth-heading {
+  margin-bottom: 30px;
+}
+form {
+  display: grid;
+  gap: 17px;
+}
+label {
+  display: grid;
+  gap: 8px;
+  color: #455167;
+  font-size: 13px;
+  font-weight: 700;
+}
+input {
+  border: 1px solid #e0e4eb;
+  border-radius: 9px;
+  padding: 13px 14px;
+  font: inherit;
+  font-weight: 400;
+  outline: none;
+}
+input:focus {
+  border-color: #635bff;
+  box-shadow: 0 0 0 3px #635bff18;
+}
+.primary-button {
+  border: 0;
+  border-radius: 9px;
+  padding: 14px;
+  color: #fff;
+  background: #635bff;
+  font-weight: 800;
+  cursor: pointer;
+  margin-top: 5px;
+}
+.primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.switch {
+  color: #8a93a3;
+  text-align: center;
+  font-size: 13px;
+  margin-top: 25px;
+}
+.switch a {
+  color: #635bff;
+  font-weight: 700;
+}
+.error-box {
+  background: #fff0f0;
+  color: #c53d4a;
+  padding: 11px 14px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+.auth-aside {
+  display: flex;
+  align-items: flex-end;
+  padding: 11%;
+  background: linear-gradient(145deg, #625bf6, #8d7cff);
+  color: #fff;
+}
+.quote {
+  font-size: 30px;
+  font-weight: 700;
+  max-width: 420px;
+  line-height: 1.25;
+}
+.dots {
+  margin: 30px 0 0;
+  font-size: 11px;
+  letter-spacing: 5px;
+  opacity: 0.7;
+}
+@media (max-width: 700px) {
+  .auth-page {
+    display: block;
+    padding: 45px 0;
+  }
+  .auth-card {
+    width: 88%;
+  }
+  .auth-brand {
+    margin-bottom: 45px;
+  }
+  .auth-aside {
+    display: none;
+  }
+}

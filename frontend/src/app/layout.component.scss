@@ -1,0 +1,136 @@
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  background: #f7f8fc;
+}
+.sidebar {
+  width: 250px;
+  background: #fff;
+  border-right: 1px solid #e7eaf0;
+  padding: 28px 18px;
+  display: flex;
+  flex-direction: column;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #152238;
+  font-size: 21px;
+  font-weight: 800;
+  margin: 0 12px 52px;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: #fff;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #635bff, #8c7bff);
+  font-weight: 800;
+}
+.brand-accent {
+  color: #635bff;
+}
+nav {
+  display: grid;
+  gap: 8px;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  color: #778196;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+nav a:first-letter {
+  font-size: 19px;
+}
+nav a:hover,
+nav a.active {
+  color: #554cf4;
+  background: #f0efff;
+}
+.sidebar-footer {
+  margin-top: auto;
+  padding: 20px 14px;
+  border-top: 1px solid #edf0f5;
+  color: #9aa3b5;
+  line-height: 1.6;
+}
+.main-content {
+  flex: 1;
+  min-width: 0;
+}
+.topbar {
+  height: 82px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0 5%;
+  background: #fff;
+  border-bottom: 1px solid #edf0f5;
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+.welcome {
+  color: #687387;
+  font-size: 14px;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #fff;
+  background: #635bff;
+  text-decoration: none;
+  font-weight: 700;
+}
+.icon-button {
+  border: 0;
+  background: none;
+  color: #8992a4;
+  font-size: 22px;
+  cursor: pointer;
+}
+.page-content {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 38px 5%;
+}
+.mobile-brand {
+  display: none;
+}
+@media (max-width: 760px) {
+  .sidebar {
+    display: none;
+  }
+  .topbar {
+    justify-content: space-between;
+    height: 68px;
+  }
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    color: #152238;
+  }
+  .welcome {
+    display: none;
+  }
+  .page-content {
+    padding: 25px 18px;
+  }
+}
