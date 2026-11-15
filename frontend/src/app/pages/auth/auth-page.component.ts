@@ -31,6 +31,7 @@ import { AuthService } from '../../core/services/auth.service';
             <label
               >Nome<input formControlName="name" placeholder="Como podemos te chamar?"
             /></label>
+            <label>Telefone<input formControlName="tel" placeholder="(00) 00000-0000" /></label>
           }
           <label
             >E-mail<input type="email" formControlName="email" placeholder="voce@email.com"
@@ -68,7 +69,8 @@ export class AuthPageComponent {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly form = this.fb.group({
-    name: [''],
+    name: ['', this.isSignup ? Validators.required : []],
+    tel: ['', this.isSignup ? Validators.required : []],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
   });
@@ -81,7 +83,7 @@ export class AuthPageComponent {
     this.error.set('');
     const value = this.form.getRawValue();
     const request = this.isSignup
-      ? this.auth.signup(value.name || '', value.email || '', value.password || '')
+      ? this.auth.signup(value.name || '', value.email || '', value.tel || '', value.password || '')
       : this.auth.login(value.email || '', value.password || '');
     request.subscribe({
       next: () => void this.router.navigate(['/dashboard']),

@@ -18,9 +18,9 @@ export class AuthService {
       .pipe(tap((payload) => this.saveSession(payload)));
   }
 
-  signup(name: string, email: string, password: string): Observable<AuthPayload> {
+  signup(name: string, email: string, tel: string, password: string): Observable<AuthPayload> {
     return this.api
-      .post<AuthPayload>('/auth/signup', { name, email, password })
+      .post<AuthPayload>('/auth/signup', { name, email, tel, password })
       .pipe(tap((payload) => this.saveSession(payload)));
   }
 

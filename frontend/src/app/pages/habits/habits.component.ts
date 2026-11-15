@@ -305,10 +305,12 @@ export class HabitsComponent implements OnInit {
   }
   load(): void {
     this.habitService.list().subscribe({
-      next: (r) => this.habits.set(r.habits || []),
+      next: (r: { habits: any }) => this.habits.set(r.habits || []),
       error: () => this.error.set('Não foi possível carregar os hábitos.'),
     });
-    this.routineService.list().subscribe({ next: (r) => this.routines.set(r.routines || []) });
+    this.routineService
+      .list()
+      .subscribe({ next: (r: { routines: any }) => this.routines.set(r.routines || []) });
   }
   createHabit(): void {
     if (this.habitForm.invalid) return;
