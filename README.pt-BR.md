@@ -6,6 +6,28 @@ Uma plataforma escalável de gerenciamento de hábitos e rotinas, construída em
 
 O projeto começa como um habit tracker pessoal e é pensado para evoluir para uma plataforma de produtividade social e empresarial, onde usuários podem gerenciar hábitos e rotinas individualmente ou dentro de grupos.
 
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Demonstração do Habitflow: login, check-in diário, rotinas, novo hábito, histórico, comunidade e modo escuro" width="860">
+</p>
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/dashboard-light.png" alt="Painel, tema claro"></td>
+    <td><img src="docs/screenshots/dashboard-dark.png" alt="Painel, tema escuro"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/habits.png" alt="Hábitos e rotinas"></td>
+    <td><img src="docs/screenshots/history-dark.png" alt="Histórico, tema escuro"></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/login.png" alt="Login" width="560">
+  <img src="docs/screenshots/mobile-dashboard.png" alt="Painel no celular" width="180">
+  <img src="docs/screenshots/mobile-habits-dark.png" alt="Hábitos no celular, tema escuro" width="180">
+</p>
+
 ## Visão Geral
 
 O Habit Tracker permite que os usuários:
@@ -94,6 +116,13 @@ O Routine Service eventualmente será separado do Habit Service conforme o proje
 ---
 
 # Tecnologias
+
+## Frontend
+
+* Angular 21 (componentes standalone, signals, novo control flow)
+* RxJS
+* Vitest
+* Prettier
 
 ## Backend
 
@@ -235,16 +264,81 @@ O API Gateway valida as requisições autenticadas antes de encaminhá-las para 
 
 ---
 
+# Frontend
+
+O app web (**Habitflow**) é uma SPA em Angular 21 que conversa apenas com o API Gateway via `/api/v1`. Sem mocks: todas as telas usam endpoints reais.
+
+## Funcionalidades
+
+* **Hoje**: check-in de hábitos com um toque, anel de progresso, barras dos últimos 7 dias, card de sequência, métricas principais, heatmap de atividade de 26 semanas com insights dos últimos 30 dias, e rotinas que podem ser concluídas de uma vez
+* **Hábitos e rotinas**: criar e editar hábitos em um diálogo, tira dos últimos 14 dias e sequência por hábito, rotinas com hábitos em chips removíveis, renomear, concluir e excluir com confirmação
+* **Histórico**: totais, dias ativos, maior sequência, heatmap e linha do tempo dia a dia com filtro por hábitos ou rotinas
+* **Comunidade**: busca enquanto digita, seguir e deixar de seguir, abas de seguindo/seguidores e perfis públicos com hábitos e rotinas compartilhados
+* **Perfil**: editar nome e e-mail, conquistas vindas do Stats Service, seletor de tema claro/escuro e sair
+* Temas claro e escuro (segue o sistema na primeira visita), layout responsivo com barra de abas inferior no celular, toasts, carregamento com skeleton, e rótulos e foco acessíveis
+
+## Design system
+
+Os estilos globais ficam em `frontend/src/styles/`: `tokens.css` (cores, tipografia, espaçamento, raios e sombras dos dois temas), `base.css` (reset) e `components.css` (botões, cards, inputs, abas, chips, badges, estados vazios e de carregamento). Títulos usam *Fraunces*, o texto da interface usa *Plus Jakarta Sans* e os ícones são SVG inline.
+
+## Estrutura
+
+```text
+frontend/src/
+├── styles/                  # tokens de design, estilos base e de componentes
+└── app/
+    ├── core/
+    │   ├── guards/          # proteção de rotas
+    │   ├── interceptors/    # JWT e refresh
+    │   ├── models/          # contratos TypeScript
+    │   └── services/        # clientes da API, agregação de atividade, tema
+    ├── layout/shell/        # sidebar, barra superior e barra de abas do celular
+    ├── shared/
+    │   ├── ui/              # ícone, diálogo, toast, avatar, heatmap, anel de progresso, logo
+    │   └── utils/           # helpers de data e sequência
+    └── features/            # páginas carregadas sob demanda
+        ├── auth/
+        ├── dashboard/
+        ├── habits/
+        ├── history/
+        ├── profile/
+        └── social/
+```
+
+## Comandos
+
+```bash
+cd frontend
+npm ci
+npm start                     # servidor de desenvolvimento com proxy da API
+npm test -- --watch=false     # testes unitários (Vitest)
+npx prettier --check .        # formatação, também verificada no CI
+npm run build                 # build de produção
+```
+
+---
+
 # Como Rodar
 
-> ⚠️ **Status:** Os principais serviços (Auth, User, Habit, Stats, Social) funcionam individualmente, e o API Gateway está atualmente em desenvolvimento. A plataforma completa ainda não está orquestrada como uma única stack.
+## Com Docker Compose
 
-## Pré-requisitos
+O Compose inicia o frontend, API Gateway, Auth, serviços Go, PostgreSQL, Redis e gera os certificados gRPC locais automaticamente. Não é necessário instalar Go ou Node.js na máquina.
 
-* Go 1.2x+
-* Docker & Docker Compose
-* PostgreSQL
-* Node.js (necessário apenas para o Auth Service, que é desenvolvido em Node.js)
+Produção (frontend em [http://localhost:18080](http://localhost:18080); sem conflito de porta, use `http://localhost:8080`):
+
+```bash
+FRONTEND_PORT=18080 docker compose -f infra/compose/prod/docker-compose.yaml up --build
+```
+
+Desenvolvimento com recarga automática (frontend em [http://localhost:14200](http://localhost:14200); sem conflito de porta, use `http://localhost:4200`):
+
+```bash
+FRONTEND_DEV_PORT=14200 docker compose -f infra/compose/dev/docker-compose.yaml up --build
+```
+
+O gateway também fica disponível em `http://localhost:8084` e o Auth Service em `http://localhost:3000`. Para abrir um terminal dentro do frontend de desenvolvimento, use `docker compose -f infra/compose/dev/docker-compose.yaml exec frontend sh`. Os dados do PostgreSQL persistem no volume `postgres_data`. Para parar, use `Ctrl+C` ou `docker compose -f infra/compose/dev/docker-compose.yaml down` (ou troque pelo caminho de `prod`).
+
+Os valores padrão de senha/JWT são apenas para testes locais. Antes de expor a stack, defina `POSTGRES_PASSWORD`, `JWT_SECRET` e `JWT_REFRESH_SECRET` no ambiente ou no arquivo `.env` da raiz.
 
 ## Rodando a partir do Código-Fonte
 
@@ -274,7 +368,7 @@ npm start
 
 O API Gateway pode ser executado localmente a partir do diretório correspondente ao serviço.
 
-## Variáveis de Ambiente
+### Variáveis de Ambiente
 
 Cada serviço espera seu próprio arquivo `.env`.
 
@@ -293,7 +387,7 @@ A infraestrutura também utiliza:
 * Nginx
 * Oracle Cloud Infrastructure (OCI)
 
-Atualmente, o Auth Service está hospedado no Oracle Cloud Infrastructure (OCI).
+Atualmente, o Auth Service está hospedado no Oracle Cloud Infrastructure (OCI). O Compose local usa containers independentes para todos os serviços.
 
 ---
 
@@ -303,7 +397,6 @@ As próximas etapas planejadas incluem:
 
 * Hospedar todos os serviços no OCI
 * Finalizar o API Gateway
-* Completar a orquestração de toda a stack através do Docker Compose
 * Implementar o Group Service
 * Implementar o Challenge Service
 * Implementar o Achievement Service

@@ -1,59 +1,42 @@
-# Frontend
+# Habitflow — frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.0.
+Angular 21 app for the Habit Tracker platform. It talks only to the API Gateway through `/api/v1`.
 
-## Development server
+![Habitflow demo](../docs/demo.gif)
 
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Run
 
 ```bash
-ng generate component component-name
+npm ci
+npm start                     # http://localhost:4200, proxies /api to the backend
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+To run the whole stack (frontend, gateway and services) with Docker, see the [root README](../README.md#how-to-run).
+
+## Test and build
 
 ```bash
-ng generate --help
+npm test -- --watch=false     # unit tests (Vitest)
+npx prettier --check .        # formatting, checked in CI
+npm run build                 # production build in dist/
 ```
 
-## Building
+## Structure
 
-To build the project run:
-
-```bash
-ng build
+```text
+src/
+├── styles/            # design tokens (light/dark), base and component styles
+└── app/
+    ├── core/          # guards, interceptors, models, API services, theme
+    ├── layout/shell/  # sidebar, mobile top bar and tab bar
+    ├── shared/ui/     # icon, dialog, toast, avatar, heatmap, progress ring, logo
+    ├── shared/utils/  # date and streak helpers
+    └── features/      # lazy-loaded pages: auth, dashboard, habits, history, profile, social
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Conventions:
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- Standalone components with signals, `OnPush` and the built-in control flow (`@if`, `@for`).
+- Each page keeps its own `.ts`, `.html` and `.css`; shared look and feel comes from the global styles and `shared/ui`.
+- Colors, spacing and radius come from CSS variables in `src/styles/tokens.css`, so both themes stay in sync.
+- User-facing text is in Brazilian Portuguese.

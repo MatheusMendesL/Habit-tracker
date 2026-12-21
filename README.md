@@ -6,6 +6,28 @@ A scalable habit and routine management platform built with Go and a microservic
 
 The project starts as a personal habit tracker and is designed to evolve into a social and enterprise productivity platform, where users can manage habits and routines individually or within groups.
 
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Habitflow demo: sign in, daily check-in, routines, new habit, history, community and dark mode" width="860">
+</p>
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/dashboard-light.png" alt="Dashboard, light theme"></td>
+    <td><img src="docs/screenshots/dashboard-dark.png" alt="Dashboard, dark theme"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/habits.png" alt="Habits and routines"></td>
+    <td><img src="docs/screenshots/history-dark.png" alt="History, dark theme"></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/login.png" alt="Sign in" width="560">
+  <img src="docs/screenshots/mobile-dashboard.png" alt="Mobile dashboard" width="180">
+  <img src="docs/screenshots/mobile-habits-dark.png" alt="Mobile habits, dark theme" width="180">
+</p>
+
 ## Overview
 
 Habit Tracker allows users to:
@@ -94,6 +116,13 @@ The Routine Service may eventually be separated from the Habit Service as the pr
 ---
 
 # Technologies
+
+## Frontend
+
+* Angular 21 (standalone components, signals, new control flow)
+* RxJS
+* Vitest
+* Prettier
 
 ## Backend
 
@@ -236,16 +265,81 @@ The API Gateway validates authenticated requests before forwarding them to the a
 
 ---
 
+# Frontend
+
+The web app (**Habitflow**) is an Angular 21 single-page app that talks only to the API Gateway through `/api/v1`. No mocks: every screen uses real endpoints.
+
+## Features
+
+* **Today**: one-tap habit check-in, progress ring, 7-day bars, streak card, key metrics, a 26-week activity heatmap with 30-day insights, and routines you can complete in one go
+* **Habits & routines**: create and edit habits in a dialog, a 14-day strip and streak per habit, routines with removable habit chips, rename, complete and delete with confirmation
+* **History**: totals, active days, best run, a heatmap, and a day-by-day timeline filtered by habits or routines
+* **Community**: search as you type, follow and unfollow, following/followers tabs, and public profiles with shared habits and routines
+* **Profile**: edit name and e-mail, achievements from the Stats Service, light/dark theme picker, and sign out
+* Light and dark themes (follows the system on first visit), responsive layout with a bottom tab bar on mobile, toasts, skeleton loading, and accessible labels and focus states
+
+## Design system
+
+Global styles live in `frontend/src/styles/`: `tokens.css` (colors, type, spacing, radius, shadows for both themes), `base.css` (reset), and `components.css` (buttons, cards, inputs, tabs, chips, badges, empty and loading states). Headings use *Fraunces*, UI text uses *Plus Jakarta Sans*, and icons are inline SVG.
+
+## Structure
+
+```text
+frontend/src/
+├── styles/                  # design tokens, base and component styles
+└── app/
+    ├── core/
+    │   ├── guards/          # route protection
+    │   ├── interceptors/    # JWT and refresh
+    │   ├── models/          # TypeScript contracts
+    │   └── services/        # API clients, activity aggregation, theme
+    ├── layout/shell/        # sidebar, mobile top bar and tab bar
+    ├── shared/
+    │   ├── ui/              # icon, dialog, toast, avatar, heatmap, progress ring, logo
+    │   └── utils/           # date and streak helpers
+    └── features/            # lazy-loaded pages
+        ├── auth/
+        ├── dashboard/
+        ├── habits/
+        ├── history/
+        ├── profile/
+        └── social/
+```
+
+## Commands
+
+```bash
+cd frontend
+npm ci
+npm start                     # dev server with API proxy
+npm test -- --watch=false     # unit tests (Vitest)
+npx prettier --check .        # formatting, also checked in CI
+npm run build                 # production build
+```
+
+---
+
 # How to Run
 
-> ⚠️ **Status:** The main services (Auth, User, Habit, Stats, Social) work individually, and the API Gateway is currently under development. The complete platform is not yet orchestrated as a single stack.
+## With Docker Compose
 
-## Prerequisites
+Compose starts the frontend, API Gateway, Auth, Go services, PostgreSQL, and Redis, and generates local gRPC certificates automatically. Go and Node.js do not need to be installed on the host.
 
-* Go 1.2x+
-* Docker & Docker Compose
-* PostgreSQL
-* Node.js (required only for the Auth Service, which is built with Node.js)
+Production (frontend at [http://localhost:18080](http://localhost:18080); use `http://localhost:8080` if that port is free):
+
+```bash
+FRONTEND_PORT=18080 docker compose -f infra/compose/prod/docker-compose.yaml up --build
+```
+
+Development with hot reload (frontend at [http://localhost:14200](http://localhost:14200); use `http://localhost:4200` if that port is free):
+
+```bash
+FRONTEND_DEV_PORT=14200 docker compose -f infra/compose/dev/docker-compose.yaml up --build
+```
+
+The gateway is also available at `http://localhost:8084` and Auth at `http://localhost:3000`. To open a shell inside the development frontend container, run `docker compose -f infra/compose/dev/docker-compose.yaml exec frontend sh`. PostgreSQL data persists in the `postgres_data` volume. Stop the stack with `Ctrl+C` or `docker compose -f infra/compose/dev/docker-compose.yaml down` (or use the `prod` path).
+
+Default password/JWT values are for local testing only. Before exposing the stack, set `POSTGRES_PASSWORD`, `JWT_SECRET`, and `JWT_REFRESH_SECRET` in the environment or the root `.env` file.
 
 ## Running from Source
 
@@ -275,7 +369,7 @@ npm start
 
 The API Gateway can be run locally from its respective service directory.
 
-## Environment Variables
+### Environment Variables
 
 Each service expects its own `.env` file.
 
@@ -294,7 +388,7 @@ The infrastructure also includes:
 * Nginx
 * OCI infrastructure
 
-The Auth Service is currently deployed to Oracle Cloud Infrastructure (OCI).
+The Auth Service is currently deployed to Oracle Cloud Infrastructure (OCI). Local Compose runs each service in its own container.
 
 ---
 
@@ -304,7 +398,6 @@ Planned improvements include:
 
 * Deploy all services to OCI
 * Complete the API Gateway
-* Complete the Docker Compose orchestration for the entire stack
 * Introduce asynchronous event-driven communication through RabbitMQ
 * Implement Group Service
 * Implement Challenge Service

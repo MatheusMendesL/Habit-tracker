@@ -21,20 +21,25 @@ perfil e relacionamentos sociais usam somente endpoints existentes.
 ## Estrutura do frontend
 
 ```text
-frontend/src/app/
-├── components/layout/       # shell, sidebar e navegação
-├── pages/                   # telas roteadas da aplicação
-│   ├── auth/
-│   ├── dashboard/
-│   ├── habits/
-│   ├── history/
-│   ├── profile/
-│   └── social/
-└── core/
-    ├── guards/              # proteção de rotas
-    ├── interceptors/        # autenticação JWT e refresh
-    ├── models/              # contratos TypeScript
-    └── services/            # API base e serviços por domínio
+frontend/src/
+├── styles/                  # tokens de design (tema claro/escuro), base e componentes
+└── app/
+    ├── core/
+    │   ├── guards/          # proteção de rotas
+    │   ├── interceptors/    # autenticação JWT e refresh
+    │   ├── models/          # contratos TypeScript
+    │   └── services/        # API base, serviços por domínio, atividade e tema
+    ├── layout/shell/        # sidebar, barra superior e barra de abas do celular
+    ├── shared/
+    │   ├── ui/              # componentes visuais reutilizáveis
+    │   └── utils/           # helpers de data e sequência
+    └── features/            # telas roteadas (lazy loading)
+        ├── auth/
+        ├── dashboard/
+        ├── habits/
+        ├── history/
+        ├── profile/
+        └── social/
 ```
 
 ## Testes e build
