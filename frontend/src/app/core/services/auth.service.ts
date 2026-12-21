@@ -46,6 +46,12 @@ export class AuthService {
     void this.router.navigate(['/login']);
   }
 
+  updateUser(user: User): void {
+    localStorage.setItem('user', JSON.stringify(user));
+    this.userSubject.next(user);
+    this.user.set(user);
+  }
+
   accessToken(): string | null {
     return localStorage.getItem('accessToken');
   }

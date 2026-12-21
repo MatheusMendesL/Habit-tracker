@@ -1,28 +1,55 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
-import { LayoutComponent } from './components/layout/layout.component';
-import { AuthPageComponent } from './pages/auth/auth-page.component';
-import { DashboardComponent } from './pages/dashboard/dashboard.component';
-import { HabitsComponent } from './pages/habits/habits.component';
-import { HistoryComponent } from './pages/history/history.component';
-import { ProfileComponent } from './pages/profile/profile.component';
-import { SocialComponent } from './pages/social/social.component';
-import { PublicProfileComponent } from './pages/social/public-profile.component';
+import { ShellComponent } from './layout/shell/shell.component';
+
+const auth = () => import('./features/auth/auth-page.component').then((m) => m.AuthPageComponent);
 
 export const routes: Routes = [
-  { path: 'login', component: AuthPageComponent, canActivate: [guestGuard] },
-  { path: 'signup', component: AuthPageComponent, canActivate: [guestGuard] },
+  { path: 'login', loadComponent: auth, canActivate: [guestGuard], title: 'Entrar · Habitflow' },
+  { path: 'signup', loadComponent: auth, canActivate: [guestGuard], title: 'Criar conta · Habitflow' },
   {
     path: '',
-    component: LayoutComponent,
+    component: ShellComponent,
     canActivate: [authGuard],
     children: [
-      { path: 'dashboard', component: DashboardComponent },
-      { path: 'habits', component: HabitsComponent },
-      { path: 'history', component: HistoryComponent },
-      { path: 'profile', component: ProfileComponent },
-      { path: 'social/profile/:id', component: PublicProfileComponent },
-      { path: 'social', component: SocialComponent },
+      {
+        path: 'dashboard',
+        title: 'Hoje · Habitflow',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+      },
+      {
+        path: 'habits',
+        title: 'Hábitos & rotinas · Habitflow',
+        loadComponent: () =>
+          import('./features/habits/habits.component').then((m) => m.HabitsComponent),
+      },
+      {
+        path: 'history',
+        title: 'Histórico · Habitflow',
+        loadComponent: () =>
+          import('./features/history/history.component').then((m) => m.HistoryComponent),
+      },
+      {
+        path: 'profile',
+        title: 'Meu perfil · Habitflow',
+        loadComponent: () =>
+          import('./features/profile/profile.component').then((m) => m.ProfileComponent),
+      },
+      {
+        path: 'social/profile/:id',
+        title: 'Perfil · Habitflow',
+        loadComponent: () =>
+          import('./features/social/public-profile.component').then(
+            (m) => m.PublicProfileComponent,
+          ),
+      },
+      {
+        path: 'social',
+        title: 'Comunidade · Habitflow',
+        loadComponent: () =>
+          import('./features/social/social.component').then((m) => m.SocialComponent),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
   },

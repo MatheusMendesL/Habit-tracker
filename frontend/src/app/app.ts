@@ -1,10 +1,14 @@
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { Component } from '@angular/core';
+import { ThemeService } from './core/services/theme.service';
+import { ToastOutletComponent } from './shared/ui/toast-outlet.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
-  templateUrl: './app.html',
-  styleUrl: './app.css',
+  imports: [RouterOutlet, ToastOutletComponent],
+  template: `<router-outlet /><app-toast-outlet />`,
 })
-export class App {}
+export class App {
+  // Instantiated here so the persisted theme is applied app-wide.
+  protected readonly theme = inject(ThemeService);
+}
