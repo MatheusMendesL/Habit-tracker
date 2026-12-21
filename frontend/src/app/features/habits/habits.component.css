@@ -99,8 +99,22 @@
   }
 }
 
-.strip {
+.strip-wrap {
+  display: grid;
+  gap: 6px;
   margin-top: auto;
+}
+
+.strip-label {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.strip {
   display: grid;
   grid-template-columns: repeat(14, 1fr);
   gap: 4px;
@@ -133,11 +147,6 @@
   gap: 8px;
 }
 
-.habit__meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 
 .done-pill {
   display: inline-flex;
@@ -150,6 +159,7 @@
   color: #fff;
   font-size: var(--fs-xs);
   font-weight: 700;
+  white-space: nowrap;
   animation: done-in 0.35s var(--ease);
 }
 

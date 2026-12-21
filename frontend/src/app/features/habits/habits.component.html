@@ -87,17 +87,22 @@
               </div>
             </header>
 
-            <div class="strip" aria-label="Últimos 14 dias">
-              @for (day of item.strip; track day.key) {
-                <span [class.on]="day.on" [title]="day.key"></span>
-              }
+            <div class="strip-wrap">
+              <div class="strip-label">
+                <span>Últimos 14 dias</span>
+                <span>{{ item.total }} no total</span>
+              </div>
+              <div class="strip" aria-label="Últimos 14 dias">
+                @for (day of item.strip; track day.key) {
+                  <span [class.on]="day.on" [title]="day.key"></span>
+                }
+              </div>
             </div>
 
             <footer class="habit__foot">
-              <div class="habit__meta">
-                <span class="badge badge--ember"><app-icon name="flame" [size]="13" /> {{ item.streak }}</span>
-                <span class="muted">{{ item.total }} check-ins</span>
-              </div>
+              <span class="badge badge--ember" [title]="item.streak + ' dias seguidos'">
+                <app-icon name="flame" [size]="13" /> {{ item.streak }} {{ item.streak === 1 ? 'dia' : 'dias' }}
+              </span>
               @if (item.done) {
                 <span class="done-pill"><app-icon name="check" [size]="15" [stroke]="3" /> Feito hoje</span>
               } @else {
