@@ -7,23 +7,40 @@
     </div>
     <div class="counters">
       <button type="button" (click)="setTab('following')">
-        <strong>{{ following().length }}</strong><span>seguindo</span>
+        <strong>{{ following().length }}</strong
+        ><span>seguindo</span>
       </button>
       <button type="button" (click)="setTab('followers')">
-        <strong>{{ followers().length }}</strong><span>seguidores</span>
+        <strong>{{ followers().length }}</strong
+        ><span>seguidores</span>
       </button>
     </div>
   </header>
 
   <div class="toolbar">
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" [class.is-active]="tab() === 'discover'" (click)="setTab('discover')">
+      <button
+        class="tab"
+        role="tab"
+        [class.is-active]="tab() === 'discover'"
+        (click)="setTab('discover')"
+      >
         <app-icon name="search" [size]="16" /> Descobrir
       </button>
-      <button class="tab" role="tab" [class.is-active]="tab() === 'following'" (click)="setTab('following')">
+      <button
+        class="tab"
+        role="tab"
+        [class.is-active]="tab() === 'following'"
+        (click)="setTab('following')"
+      >
         Seguindo <span class="tab__count">{{ following().length }}</span>
       </button>
-      <button class="tab" role="tab" [class.is-active]="tab() === 'followers'" (click)="setTab('followers')">
+      <button
+        class="tab"
+        role="tab"
+        [class.is-active]="tab() === 'followers'"
+        (click)="setTab('followers')"
+      >
         Seguidores <span class="tab__count">{{ followers().length }}</span>
       </button>
     </div>
@@ -65,16 +82,28 @@
       <span class="empty__icon"><app-icon name="search" [size]="26" /></span>
       <p class="empty__title">
         @switch (tab()) {
-          @case ('following') { Você ainda não segue ninguém }
-          @case ('followers') { Ninguém te segue ainda }
-          @default { Ninguém encontrado para “{{ query() }}” }
+          @case ('following') {
+            Você ainda não segue ninguém
+          }
+          @case ('followers') {
+            Ninguém te segue ainda
+          }
+          @default {
+            Ninguém encontrado para “{{ query() }}”
+          }
         }
       </p>
       <p class="empty__text">
         @switch (tab()) {
-          @case ('following') { Use a aba Descobrir para encontrar amigos. }
-          @case ('followers') { Compartilhe seu progresso e convide amigos. }
-          @default { Confira a grafia ou tente pelo e-mail. }
+          @case ('following') {
+            Use a aba Descobrir para encontrar amigos.
+          }
+          @case ('followers') {
+            Compartilhe seu progresso e convide amigos.
+          }
+          @default {
+            Confira a grafia ou tente pelo e-mail.
+          }
         }
       </p>
       @if (tab() === 'following') {

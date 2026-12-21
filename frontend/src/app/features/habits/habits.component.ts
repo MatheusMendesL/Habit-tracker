@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, forkJoin, map, Observable, of } from 'rxjs';
@@ -13,9 +20,7 @@ import { currentStreak, dayKey, lastNDays, todayKey } from '../../shared/utils/d
 
 type Tab = 'habits' | 'routines';
 
-type Editor =
-  | { kind: 'habit'; habit?: Habit }
-  | { kind: 'routine'; routine?: Routine };
+type Editor = { kind: 'habit'; habit?: Habit } | { kind: 'routine'; routine?: Routine };
 
 interface PendingDelete {
   kind: 'habit' | 'routine';
@@ -223,12 +228,16 @@ export class HabitsComponent implements OnInit {
   }
 
   removeFromRoutine(routine: Routine, habit: Habit): void {
-    this.run(`${routine.id}:${habit.id}`, this.routineService.removeHabit(routine.id, habit.id), () => {
-      this.routineHabits.update((map) => ({
-        ...map,
-        [routine.id]: (map[routine.id] ?? []).filter((h) => h.id !== habit.id),
-      }));
-    });
+    this.run(
+      `${routine.id}:${habit.id}`,
+      this.routineService.removeHabit(routine.id, habit.id),
+      () => {
+        this.routineHabits.update((map) => ({
+          ...map,
+          [routine.id]: (map[routine.id] ?? []).filter((h) => h.id !== habit.id),
+        }));
+      },
+    );
   }
 
   askDelete(kind: 'habit' | 'routine', item: Habit | Routine): void {

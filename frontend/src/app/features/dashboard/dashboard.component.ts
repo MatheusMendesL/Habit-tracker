@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { Habit, Routine, Stats } from '../../core/models/models';
@@ -11,7 +18,14 @@ import { HeatmapComponent } from '../../shared/ui/heatmap.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ProgressRingComponent } from '../../shared/ui/progress-ring.component';
 import { ToastService } from '../../shared/ui/toast.service';
-import { currentStreak, dayKey, greeting, lastNDays, longDate, todayKey } from '../../shared/utils/date';
+import {
+  currentStreak,
+  dayKey,
+  greeting,
+  lastNDays,
+  longDate,
+  todayKey,
+} from '../../shared/utils/date';
 
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'narrow' });
 
@@ -133,7 +147,8 @@ export class DashboardComponent implements OnInit {
     const done = this.doneCount();
     if (!total) return 'Comece criando seu primeiro hábito — o resto vem com o tempo.';
     if (done === total) return 'Tudo feito hoje. Aproveite o resto do dia!';
-    if (done === 0) return `Você tem ${total} ${total === 1 ? 'hábito' : 'hábitos'} para hoje. Bora começar?`;
+    if (done === 0)
+      return `Você tem ${total} ${total === 1 ? 'hábito' : 'hábitos'} para hoje. Bora começar?`;
     return `${done} de ${total} concluídos. Falta${total - done === 1 ? '' : 'm'} só ${total - done}.`;
   });
 
@@ -215,7 +230,10 @@ export class DashboardComponent implements OnInit {
       return {
         ...activity,
         [kind === 'habit' ? 'habitDays' : 'routineDays']: { ...bucket, [id]: days },
-        checkIns: [{ id: `${kind}-${id}-${now}`, kind, refId: id, name, date: now }, ...activity.checkIns],
+        checkIns: [
+          { id: `${kind}-${id}-${now}`, kind, refId: id, name, date: now },
+          ...activity.checkIns,
+        ],
       };
     });
   }
@@ -230,7 +248,9 @@ export class DashboardComponent implements OnInit {
   }
 
   private refreshStats(): void {
-    this.statsService.get().subscribe({ next: ({ stats }) => this.stats.set(stats), error: () => {} });
+    this.statsService
+      .get()
+      .subscribe({ next: ({ stats }) => this.stats.set(stats), error: () => {} });
   }
 
   private loadRoutineSizes(routines: Routine[]): void {

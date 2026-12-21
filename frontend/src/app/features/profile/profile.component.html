@@ -107,7 +107,12 @@
             }
           </label>
           <div class="form__actions">
-            <button class="btn btn--ghost" type="button" (click)="discard()" [disabled]="form.pristine || saving()">
+            <button
+              class="btn btn--ghost"
+              type="button"
+              (click)="discard()"
+              [disabled]="form.pristine || saving()"
+            >
               Descartar
             </button>
             <button class="btn btn--primary" type="submit" [disabled]="form.pristine || saving()">

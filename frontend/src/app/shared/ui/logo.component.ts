@@ -5,8 +5,16 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span class="mark" [class.mark--inverse]="inverse()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-        stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5 10 16.5 18 7.5"/></svg>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M6 12.5 10 16.5 18 7.5" />
+      </svg>
     </span>
     @if (!compact()) {
       <span class="word">Habit<em>flow</em></span>

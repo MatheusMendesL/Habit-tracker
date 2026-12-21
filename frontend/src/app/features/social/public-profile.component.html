@@ -1,5 +1,7 @@
 <div class="page">
-  <a class="back link" routerLink="/social"><app-icon name="arrow-left" [size]="16" /> Comunidade</a>
+  <a class="back link" routerLink="/social"
+    ><app-icon name="arrow-left" [size]="16" /> Comunidade</a
+  >
 
   @if (loading()) {
     <div class="skeleton" style="height: 220px"></div>
@@ -27,7 +29,9 @@
           }
         </div>
         @if (isMe()) {
-          <a class="btn" routerLink="/profile"><app-icon name="pencil" [size]="15" /> Editar perfil</a>
+          <a class="btn" routerLink="/profile"
+            ><app-icon name="pencil" [size]="15" /> Editar perfil</a
+          >
         } @else {
           <button
             class="btn"
@@ -45,10 +49,22 @@
         }
       </div>
       <dl class="hero__stats">
-        <div><dt>Hábitos</dt><dd>{{ habits().length }}</dd></div>
-        <div><dt>Rotinas</dt><dd>{{ routines().length }}</dd></div>
-        <div><dt>Seguidores</dt><dd>{{ followers().length }}</dd></div>
-        <div><dt>Seguindo</dt><dd>{{ following().length }}</dd></div>
+        <div>
+          <dt>Hábitos</dt>
+          <dd>{{ habits().length }}</dd>
+        </div>
+        <div>
+          <dt>Rotinas</dt>
+          <dd>{{ routines().length }}</dd>
+        </div>
+        <div>
+          <dt>Seguidores</dt>
+          <dd>{{ followers().length }}</dd>
+        </div>
+        <div>
+          <dt>Seguindo</dt>
+          <dd>{{ following().length }}</dd>
+        </div>
       </dl>
     </section>
 
@@ -85,7 +101,9 @@
         @for (routine of routines(); track routine.id) {
           <div class="item">
             <span class="item__icon item__icon--sky"><app-icon name="layers" [size]="18" /></span>
-            <div class="item__text"><strong>{{ routine.name }}</strong></div>
+            <div class="item__text">
+              <strong>{{ routine.name }}</strong>
+            </div>
           </div>
         } @empty {
           <p class="none">Nenhuma rotina compartilhada.</p>

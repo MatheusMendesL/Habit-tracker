@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
@@ -54,10 +62,22 @@ export class PublicProfileComponent implements OnInit {
         switchMap((id) =>
           forkJoin({
             user: this.userService.get(id).pipe(map((r) => r.user)),
-            habits: this.habitService.sharedByUser(id).pipe(map((r) => r.habits || []), catchError(() => of([] as Habit[]))),
-            routines: this.routineService.sharedByUser(id).pipe(map((r) => r.routines || []), catchError(() => of([] as Routine[]))),
-            followers: this.social.followers(id).pipe(map((r) => r.users || []), catchError(() => of([] as User[]))),
-            following: this.social.following(id).pipe(map((r) => r.users || []), catchError(() => of([] as User[]))),
+            habits: this.habitService.sharedByUser(id).pipe(
+              map((r) => r.habits || []),
+              catchError(() => of([] as Habit[])),
+            ),
+            routines: this.routineService.sharedByUser(id).pipe(
+              map((r) => r.routines || []),
+              catchError(() => of([] as Routine[])),
+            ),
+            followers: this.social.followers(id).pipe(
+              map((r) => r.users || []),
+              catchError(() => of([] as User[])),
+            ),
+            following: this.social.following(id).pipe(
+              map((r) => r.users || []),
+              catchError(() => of([] as User[])),
+            ),
           }).pipe(catchError(() => of(null))),
         ),
         takeUntilDestroyed(this.destroyRef),

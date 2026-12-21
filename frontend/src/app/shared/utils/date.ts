@@ -51,7 +51,11 @@ export function greeting(date = new Date()): string {
 }
 
 const relative = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' });
-const longDay = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+const longDay = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
 
 export function dayLabel(key: string): string {
   const [y, m, d] = key.split('-').map(Number);

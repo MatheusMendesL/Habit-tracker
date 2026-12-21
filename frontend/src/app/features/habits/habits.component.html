@@ -73,7 +73,12 @@
                 <p>{{ item.habit.description || 'Sem descrição' }}</p>
               </div>
               <div class="habit__menu">
-                <button class="icon-btn" type="button" (click)="openHabit(item.habit)" aria-label="Editar">
+                <button
+                  class="icon-btn"
+                  type="button"
+                  (click)="openHabit(item.habit)"
+                  aria-label="Editar"
+                >
                   <app-icon name="pencil" [size]="16" />
                 </button>
                 <button
@@ -101,10 +106,13 @@
 
             <footer class="habit__foot">
               <span class="badge badge--ember" [title]="item.streak + ' dias seguidos'">
-                <app-icon name="flame" [size]="13" /> {{ item.streak }} {{ item.streak === 1 ? 'dia' : 'dias' }}
+                <app-icon name="flame" [size]="13" /> {{ item.streak }}
+                {{ item.streak === 1 ? 'dia' : 'dias' }}
               </span>
               @if (item.done) {
-                <span class="done-pill"><app-icon name="check" [size]="15" [stroke]="3" /> Feito hoje</span>
+                <span class="done-pill"
+                  ><app-icon name="check" [size]="15" [stroke]="3" /> Feito hoje</span
+                >
               } @else {
                 <button
                   class="btn btn--sm btn--soft"
@@ -147,13 +155,18 @@
                 <h3>{{ item.routine.name }}</h3>
                 <p class="muted">
                   {{ item.members.length }} {{ item.members.length === 1 ? 'hábito' : 'hábitos' }} ·
-                  {{ item.total }} conclusões ·
-                  <app-icon name="flame" [size]="12" /> {{ item.streak }}
+                  {{ item.total }} conclusões · <app-icon name="flame" [size]="12" />
+                  {{ item.streak }}
                   {{ item.streak === 1 ? 'dia' : 'dias' }}
                 </p>
               </div>
               <div class="routine__actions">
-                <button class="icon-btn" type="button" (click)="openRoutine(item.routine)" aria-label="Renomear">
+                <button
+                  class="icon-btn"
+                  type="button"
+                  (click)="openRoutine(item.routine)"
+                  aria-label="Renomear"
+                >
                   <app-icon name="pencil" [size]="16" />
                 </button>
                 <button
@@ -165,7 +178,9 @@
                   <app-icon name="trash" [size]="16" />
                 </button>
                 @if (item.done) {
-                  <span class="done-pill"><app-icon name="check" [size]="15" [stroke]="3" /> Feita hoje</span>
+                  <span class="done-pill"
+                    ><app-icon name="check" [size]="15" [stroke]="3" /> Feita hoje</span
+                  >
                 } @else {
                   <button
                     class="btn btn--sm btn--primary"
@@ -199,7 +214,10 @@
                 <label class="add-member">
                   <span class="sr-only">Adicionar hábito a {{ item.routine.name }}</span>
                   <app-icon name="plus" [size]="14" [stroke]="2.5" />
-                  <select (change)="addToRoutine(item.routine, $event)" [disabled]="isBusy(item.routine.id)">
+                  <select
+                    (change)="addToRoutine(item.routine, $event)"
+                    [disabled]="isBusy(item.routine.id)"
+                  >
                     <option value="">Adicionar hábito</option>
                     @for (habit of item.available; track habit.id) {
                       <option [value]="habit.id">{{ habit.name }}</option>
@@ -269,7 +287,9 @@
             formControlName="name"
             placeholder="Ex.: Manhã produtiva"
             maxlength="60"
-            [class.is-invalid]="routineForm.controls.name.touched && routineForm.controls.name.invalid"
+            [class.is-invalid]="
+              routineForm.controls.name.touched && routineForm.controls.name.invalid
+            "
             autofocus
           />
           @if (routineForm.controls.name.touched && routineForm.controls.name.invalid) {
@@ -292,14 +312,21 @@
   <app-dialog
     tone="danger"
     [title]="pending.kind === 'habit' ? 'Excluir hábito?' : 'Excluir rotina?'"
-    [subtitle]="'“' + pending.name + '” e todo o histórico dele serão removidos. Não dá para desfazer.'"
+    [subtitle]="
+      '“' + pending.name + '” e todo o histórico dele serão removidos. Não dá para desfazer.'
+    "
     (closed)="cancelDelete()"
   >
     <div class="dialog-actions">
       <button class="btn btn--ghost" type="button" (click)="cancelDelete()" [disabled]="deleting()">
         Cancelar
       </button>
-      <button class="btn btn--danger" type="button" (click)="confirmDelete()" [disabled]="deleting()">
+      <button
+        class="btn btn--danger"
+        type="button"
+        (click)="confirmDelete()"
+        [disabled]="deleting()"
+      >
         {{ deleting() ? 'Excluindo...' : 'Excluir' }}
       </button>
     </div>

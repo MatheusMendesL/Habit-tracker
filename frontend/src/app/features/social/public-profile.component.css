@@ -14,8 +14,7 @@
   height: 120px;
   background:
     radial-gradient(circle at 80% 0%, rgb(124 214 168 / 0.35), transparent 50%),
-    radial-gradient(circle at 10% 100%, rgb(224 120 47 / 0.25), transparent 45%),
-    #16402d;
+    radial-gradient(circle at 10% 100%, rgb(224 120 47 / 0.25), transparent 45%), #16402d;
 }
 
 .hero__body {

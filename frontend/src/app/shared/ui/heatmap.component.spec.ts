@@ -20,7 +20,9 @@ describe('HeatmapComponent', () => {
   it('scales levels against the busiest day', () => {
     const today = dayKey(startOfDay());
     const yesterday = dayKey(addDays(startOfDay(), -1));
-    const cells = create({ [today]: 4, [yesterday]: 1 }).componentInstance.grid().flat();
+    const cells = create({ [today]: 4, [yesterday]: 1 })
+      .componentInstance.grid()
+      .flat();
     expect(cells.find((c) => c.key === today)?.level).toBe(4);
     expect(cells.find((c) => c.key === yesterday)?.level).toBe(1);
   });

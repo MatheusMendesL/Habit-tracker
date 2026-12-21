@@ -19,9 +19,7 @@
   padding: 28px 24px 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at 50% 0%, var(--brand-soft), transparent 60%),
-    var(--surface);
+  background: radial-gradient(circle at 50% 0%, var(--brand-soft), transparent 60%), var(--surface);
   box-shadow: var(--shadow-sm);
   text-align: center;
 }

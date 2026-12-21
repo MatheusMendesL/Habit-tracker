@@ -25,7 +25,9 @@ export class AuthPageComponent {
   /** Decorative heatmap for the brand panel. */
   readonly preview = Array.from({ length: 7 * 14 }, (_, i) => {
     const wave = Math.sin(i * 0.37) + Math.cos(i * 0.11);
-    return i > 7 * 14 - 4 ? 0 : Math.max(0, Math.min(4, Math.round(wave + 2.2 + (i % 5 === 0 ? -2 : 0))));
+    return i > 7 * 14 - 4
+      ? 0
+      : Math.max(0, Math.min(4, Math.round(wave + 2.2 + (i % 5 === 0 ? -2 : 0))));
   });
 
   readonly form = this.fb.nonNullable.group({

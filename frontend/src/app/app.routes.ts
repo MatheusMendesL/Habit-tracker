@@ -6,7 +6,12 @@ const auth = () => import('./features/auth/auth-page.component').then((m) => m.A
 
 export const routes: Routes = [
   { path: 'login', loadComponent: auth, canActivate: [guestGuard], title: 'Entrar · Habitflow' },
-  { path: 'signup', loadComponent: auth, canActivate: [guestGuard], title: 'Criar conta · Habitflow' },
+  {
+    path: 'signup',
+    loadComponent: auth,
+    canActivate: [guestGuard],
+    title: 'Criar conta · Habitflow',
+  },
   {
     path: '',
     component: ShellComponent,

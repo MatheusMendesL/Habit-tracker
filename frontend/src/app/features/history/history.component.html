@@ -65,10 +65,18 @@
       <div class="card__header timeline-head">
         <h2 class="card__title">Linha do tempo</h2>
         <div class="filters" role="group" aria-label="Filtrar">
-          <button class="chip chip--button" [class.is-active]="filter() === 'all'" (click)="setFilter('all')">
+          <button
+            class="chip chip--button"
+            [class.is-active]="filter() === 'all'"
+            (click)="setFilter('all')"
+          >
             Tudo <span class="count">{{ counts().all }}</span>
           </button>
-          <button class="chip chip--button" [class.is-active]="filter() === 'habit'" (click)="setFilter('habit')">
+          <button
+            class="chip chip--button"
+            [class.is-active]="filter() === 'habit'"
+            (click)="setFilter('habit')"
+          >
             Hábitos <span class="count">{{ counts().habit }}</span>
           </button>
           <button
@@ -101,10 +109,16 @@
                 @for (item of group.items; track item.id) {
                   <li class="entry">
                     <span class="entry__icon" [class.is-routine]="item.kind === 'routine'">
-                      <app-icon [name]="item.kind === 'habit' ? 'check' : 'layers'" [size]="15" [stroke]="2.5" />
+                      <app-icon
+                        [name]="item.kind === 'habit' ? 'check' : 'layers'"
+                        [size]="15"
+                        [stroke]="2.5"
+                      />
                     </span>
                     <span class="entry__name">{{ item.name }}</span>
-                    <span class="entry__kind">{{ item.kind === 'habit' ? 'Hábito' : 'Rotina' }}</span>
+                    <span class="entry__kind">{{
+                      item.kind === 'habit' ? 'Hábito' : 'Rotina'
+                    }}</span>
                     <time [attr.datetime]="item.date">{{ item.date | date: 'HH:mm' }}</time>
                   </li>
                 }

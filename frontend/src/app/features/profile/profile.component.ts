@@ -53,9 +53,18 @@ export class ProfileComponent implements OnInit {
     });
 
     forkJoin({
-      stats: this.statsService.get().pipe(map((r) => r.stats), catchError(() => of(null))),
-      followers: this.social.followers(id).pipe(map((r) => (r.users || []).length), catchError(() => of(0))),
-      following: this.social.following(id).pipe(map((r) => (r.users || []).length), catchError(() => of(0))),
+      stats: this.statsService.get().pipe(
+        map((r) => r.stats),
+        catchError(() => of(null)),
+      ),
+      followers: this.social.followers(id).pipe(
+        map((r) => (r.users || []).length),
+        catchError(() => of(0)),
+      ),
+      following: this.social.following(id).pipe(
+        map((r) => (r.users || []).length),
+        catchError(() => of(0)),
+      ),
     }).subscribe(({ stats, followers, following }) => {
       this.stats.set(stats);
       this.followers.set(followers);

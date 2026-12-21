@@ -2,7 +2,9 @@
   <header class="page-header">
     <div class="page-header__text">
       <span class="eyebrow">{{ today }}</span>
-      <h1 class="display">{{ hello }}, <em>{{ firstName() }}</em></h1>
+      <h1 class="display">
+        {{ hello }}, <em>{{ firstName() }}</em>
+      </h1>
       @if (!loading()) {
         <p class="lead">{{ summary() }}</p>
       }
@@ -32,8 +34,15 @@
       <!-- Today -->
       <section class="card today">
         <div class="today__head">
-          <app-progress-ring [value]="progress()" [size]="112" [stroke]="10" label="Progresso de hoje">
-            <strong class="ring-value">{{ doneCount() }}<small>/{{ habits().length }}</small></strong>
+          <app-progress-ring
+            [value]="progress()"
+            [size]="112"
+            [stroke]="10"
+            label="Progresso de hoje"
+          >
+            <strong class="ring-value"
+              >{{ doneCount() }}<small>/{{ habits().length }}</small></strong
+            >
             <span class="ring-label">hoje</span>
           </app-progress-ring>
           <div class="today__intro">
@@ -70,7 +79,9 @@
                   type="button"
                   [disabled]="item.done || isBusy(item.habit.id)"
                   (click)="completeHabit(item.habit)"
-                  [attr.aria-label]="item.done ? item.habit.name + ' concluído' : 'Concluir ' + item.habit.name"
+                  [attr.aria-label]="
+                    item.done ? item.habit.name + ' concluído' : 'Concluir ' + item.habit.name
+                  "
                 >
                   @if (isBusy(item.habit.id)) {
                     <app-icon class="spin" name="loader" [size]="16" />
@@ -114,12 +125,16 @@
 
         <section class="metrics">
           <div class="metric">
-            <span class="metric__icon metric__icon--brand"><app-icon name="check-circle" [size]="18" /></span>
+            <span class="metric__icon metric__icon--brand"
+              ><app-icon name="check-circle" [size]="18"
+            /></span>
             <strong>{{ stats()?.completed_habits ?? 0 }}</strong>
             <small>check-ins de hábitos</small>
           </div>
           <div class="metric">
-            <span class="metric__icon metric__icon--sky"><app-icon name="repeat" [size]="18" /></span>
+            <span class="metric__icon metric__icon--sky"
+              ><app-icon name="repeat" [size]="18"
+            /></span>
             <strong>{{ stats()?.completed_routines ?? 0 }}</strong>
             <small>rotinas concluídas</small>
           </div>
@@ -129,7 +144,9 @@
             <small>dias de rotina seguidos</small>
           </div>
           <div class="metric">
-            <span class="metric__icon metric__icon--ember"><app-icon name="target" [size]="18" /></span>
+            <span class="metric__icon metric__icon--ember"
+              ><app-icon name="target" [size]="18"
+            /></span>
             <strong>{{ habits().length }}</strong>
             <small>hábitos ativos</small>
           </div>
@@ -144,7 +161,9 @@
           <h2 class="card__title">Sua constância</h2>
           <p class="card__subtitle">Cada quadrado é um dia. Quanto mais verde, mais check-ins.</p>
         </div>
-        <a class="link" routerLink="/history">Ver histórico <app-icon name="chevron-right" [size]="16" /></a>
+        <a class="link" routerLink="/history"
+          >Ver histórico <app-icon name="chevron-right" [size]="16"
+        /></a>
       </div>
       <div class="consistency">
         <app-heatmap [counts]="heat()" [weeks]="26" />
@@ -182,7 +201,11 @@
         <div class="routine-empty">
           <app-icon name="layers" [size]="20" />
           <span>Agrupe hábitos em uma rotina, como "Manhã" ou "Antes de dormir".</span>
-          <a class="btn btn--sm btn--soft" routerLink="/habits" [queryParams]="{ tab: 'routines', new: 'routine' }">
+          <a
+            class="btn btn--sm btn--soft"
+            routerLink="/habits"
+            [queryParams]="{ tab: 'routines', new: 'routine' }"
+          >
             Criar rotina
           </a>
         </div>
@@ -201,7 +224,9 @@
                 </small>
               </div>
               @if (item.done) {
-                <span class="badge badge--brand"><app-icon name="check" [size]="13" [stroke]="3" /> Feita</span>
+                <span class="badge badge--brand"
+                  ><app-icon name="check" [size]="13" [stroke]="3" /> Feita</span
+                >
               } @else {
                 <button
                   class="btn btn--sm btn--soft"

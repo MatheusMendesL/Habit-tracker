@@ -15,8 +15,7 @@
   overflow: hidden;
   background:
     radial-gradient(circle at 85% 10%, rgb(124 214 168 / 0.22), transparent 45%),
-    radial-gradient(circle at 0% 100%, rgb(224 120 47 / 0.18), transparent 40%),
-    #16402d;
+    radial-gradient(circle at 0% 100%, rgb(224 120 47 / 0.18), transparent 40%), #16402d;
   color: #eef3ee;
 }
 

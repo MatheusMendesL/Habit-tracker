@@ -12,7 +12,9 @@ import { ToastService } from './toast.service';
         <div class="toast" [class]="'toast toast--' + toast.kind">
           <span class="toast__icon">
             <app-icon
-              [name]="toast.kind === 'error' ? 'alert' : toast.kind === 'success' ? 'check' : 'sparkles'"
+              [name]="
+                toast.kind === 'error' ? 'alert' : toast.kind === 'success' ? 'check' : 'sparkles'
+              "
               [size]="16"
               [stroke]="2.5"
             />
