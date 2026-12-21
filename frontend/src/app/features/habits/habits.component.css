@@ -93,6 +93,12 @@
   opacity: 1;
 }
 
+@media (hover: none) {
+  .habit__menu {
+    opacity: 1;
+  }
+}
+
 .strip {
   margin-top: auto;
   display: grid;

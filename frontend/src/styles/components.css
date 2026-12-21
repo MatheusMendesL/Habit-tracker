@@ -564,6 +564,18 @@ select.input {
 }
 
 @media (max-width: 640px) {
+  .tabs {
+    display: flex;
+    width: 100%;
+  }
+
+  .tab {
+    flex: 1;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 8px;
+  }
+
   .card {
     padding: var(--space-5);
     border-radius: var(--radius-md);
