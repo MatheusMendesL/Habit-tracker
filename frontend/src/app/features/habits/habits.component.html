@@ -1,168 +1,302 @@
-<div class="page-header">
-  <div>
-    <p class="eyebrow">ORGANIZAÇÃO</p>
-    <h1>Hábitos e rotinas</h1>
-    <p class="muted">Pequenas ações repetidas criam grandes mudanças.</p>
-  </div>
-  <button class="primary-button" (click)="showHabitForm.set(!showHabitForm())">
-    + Novo hábito
-  </button>
-</div>
-@if (message()) {
-  <div class="success-box">{{ message() }}</div>
-}
-@if (error()) {
-  <div class="error-box">{{ error() }}</div>
-}
-@if (pendingDelete(); as pending) {
-  <div
-    class="dialog-backdrop"
-    role="presentation"
-    tabindex="-1"
-    (click)="cancelDelete()"
-    (keydown.escape)="cancelDelete()"
-  >
-    <section
-      class="confirm-dialog"
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="confirm-title"
-      aria-describedby="confirm-description"
-      (click)="$event.stopPropagation()"
+<div class="page">
+  <header class="page-header">
+    <div class="page-header__text">
+      <span class="eyebrow">Organize sua semana</span>
+      <h1 class="display">Hábitos <em>&amp;</em> rotinas</h1>
+      <p class="lead">Crie hábitos simples e agrupe-os em rotinas para concluir de uma vez.</p>
+    </div>
+    @if (tab() === 'habits') {
+      <button class="btn btn--primary" type="button" (click)="openHabit()">
+        <app-icon name="plus" [size]="18" /> Novo hábito
+      </button>
+    } @else {
+      <button class="btn btn--primary" type="button" (click)="openRoutine()">
+        <app-icon name="plus" [size]="18" /> Nova rotina
+      </button>
+    }
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button
+      class="tab"
+      role="tab"
+      [class.is-active]="tab() === 'habits'"
+      [attr.aria-selected]="tab() === 'habits'"
+      (click)="setTab('habits')"
     >
-      <div class="dialog-icon" aria-hidden="true">!</div>
-      <h2 id="confirm-title">Excluir {{ pending.type === 'habit' ? 'hábito' : 'rotina' }}?</h2>
-      <p id="confirm-description">
-        Você está prestes a excluir <strong>{{ pending.name }}</strong
-        >. Essa ação não pode ser desfeita.
-      </p>
-      @if (error()) {
-        <p class="dialog-error" role="alert">{{ error() }}</p>
+      <app-icon name="check-circle" [size]="16" /> Hábitos
+      <span class="tab__count">{{ habits().length }}</span>
+    </button>
+    <button
+      class="tab"
+      role="tab"
+      [class.is-active]="tab() === 'routines'"
+      [attr.aria-selected]="tab() === 'routines'"
+      (click)="setTab('routines')"
+    >
+      <app-icon name="layers" [size]="16" /> Rotinas
+      <span class="tab__count">{{ routines().length }}</span>
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="grid-cards">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="skeleton" style="height: 210px"></div>
       }
-      <div class="dialog-actions">
-        <button class="secondary-button" [disabled]="deleting()" (click)="cancelDelete()">
-          Cancelar
-        </button>
-        <button class="danger-button" [disabled]="deleting()" (click)="confirmDelete()">
-          {{ deleting() ? 'Excluindo...' : 'Excluir' }}
+    </div>
+  } @else if (error()) {
+    <div class="card empty">
+      <span class="empty__icon"><app-icon name="alert" [size]="26" /></span>
+      <p class="empty__title">{{ error() }}</p>
+      <button class="btn" (click)="loading.set(true); load()">Tentar novamente</button>
+    </div>
+  } @else if (tab() === 'habits') {
+    <!-- ---------- Habits ---------- -->
+    @if (!habits().length) {
+      <div class="card empty">
+        <span class="empty__icon"><app-icon name="sparkles" [size]="26" /></span>
+        <p class="empty__title">Seu primeiro hábito começa aqui</p>
+        <p class="empty__text">Escolha algo pequeno o bastante para fazer até num dia ruim.</p>
+        <button class="btn btn--primary" (click)="openHabit()">
+          <app-icon name="plus" [size]="18" /> Criar hábito
         </button>
       </div>
-    </section>
-  </div>
+    } @else {
+      <div class="grid-cards">
+        @for (item of habits(); track item.habit.id) {
+          <article class="habit" [class.is-done]="item.done" [attr.data-tint]="item.tint">
+            <header class="habit__head">
+              <span class="habit__icon"><app-icon name="target" [size]="20" /></span>
+              <div class="habit__title">
+                <h3>{{ item.habit.name }}</h3>
+                <p>{{ item.habit.description || 'Sem descrição' }}</p>
+              </div>
+              <div class="habit__menu">
+                <button class="icon-btn" type="button" (click)="openHabit(item.habit)" aria-label="Editar">
+                  <app-icon name="pencil" [size]="16" />
+                </button>
+                <button
+                  class="icon-btn icon-btn--danger"
+                  type="button"
+                  (click)="askDelete('habit', item.habit)"
+                  aria-label="Excluir"
+                >
+                  <app-icon name="trash" [size]="16" />
+                </button>
+              </div>
+            </header>
+
+            <div class="strip" aria-label="Últimos 14 dias">
+              @for (day of item.strip; track day.key) {
+                <span [class.on]="day.on" [title]="day.key"></span>
+              }
+            </div>
+
+            <footer class="habit__foot">
+              <div class="habit__meta">
+                <span class="badge badge--ember"><app-icon name="flame" [size]="13" /> {{ item.streak }}</span>
+                <span class="muted">{{ item.total }} check-ins</span>
+              </div>
+              @if (item.done) {
+                <span class="done-pill"><app-icon name="check" [size]="15" [stroke]="3" /> Feito hoje</span>
+              } @else {
+                <button
+                  class="btn btn--sm btn--soft"
+                  type="button"
+                  [disabled]="isBusy(item.habit.id)"
+                  (click)="completeHabit(item.habit)"
+                >
+                  <app-icon name="check" [size]="15" [stroke]="2.5" /> Concluir hoje
+                </button>
+              }
+            </footer>
+          </article>
+        }
+        <button class="add-card" type="button" (click)="openHabit()">
+          <app-icon name="plus" [size]="22" />
+          <span>Adicionar hábito</span>
+        </button>
+      </div>
+    }
+  } @else {
+    <!-- ---------- Routines ---------- -->
+    @if (!routines().length) {
+      <div class="card empty">
+        <span class="empty__icon"><app-icon name="layers" [size]="26" /></span>
+        <p class="empty__title">Nenhuma rotina ainda</p>
+        <p class="empty__text">
+          Rotinas agrupam hábitos que você faz juntos — "Manhã", "Pós-treino", "Antes de dormir".
+        </p>
+        <button class="btn btn--primary" (click)="openRoutine()">
+          <app-icon name="plus" [size]="18" /> Criar rotina
+        </button>
+      </div>
+    } @else {
+      <div class="routine-list">
+        @for (item of routines(); track item.routine.id) {
+          <article class="routine" [class.is-done]="item.done">
+            <header class="routine__head">
+              <span class="routine__icon"><app-icon name="layers" [size]="22" /></span>
+              <div class="routine__title">
+                <h3>{{ item.routine.name }}</h3>
+                <p class="muted">
+                  {{ item.members.length }} {{ item.members.length === 1 ? 'hábito' : 'hábitos' }} ·
+                  {{ item.total }} conclusões ·
+                  <app-icon name="flame" [size]="12" /> {{ item.streak }}
+                  {{ item.streak === 1 ? 'dia' : 'dias' }}
+                </p>
+              </div>
+              <div class="routine__actions">
+                <button class="icon-btn" type="button" (click)="openRoutine(item.routine)" aria-label="Renomear">
+                  <app-icon name="pencil" [size]="16" />
+                </button>
+                <button
+                  class="icon-btn icon-btn--danger"
+                  type="button"
+                  (click)="askDelete('routine', item.routine)"
+                  aria-label="Excluir"
+                >
+                  <app-icon name="trash" [size]="16" />
+                </button>
+                @if (item.done) {
+                  <span class="done-pill"><app-icon name="check" [size]="15" [stroke]="3" /> Feita hoje</span>
+                } @else {
+                  <button
+                    class="btn btn--sm btn--primary"
+                    type="button"
+                    [disabled]="isBusy(item.routine.id) || !item.members.length"
+                    (click)="completeRoutine(item.routine)"
+                  >
+                    Concluir rotina
+                  </button>
+                }
+              </div>
+            </header>
+
+            <div class="members">
+              @for (habit of item.members; track habit.id) {
+                <span class="chip member">
+                  {{ habit.name }}
+                  <button
+                    type="button"
+                    [disabled]="isBusy(item.routine.id + ':' + habit.id)"
+                    (click)="removeFromRoutine(item.routine, habit)"
+                    [attr.aria-label]="'Remover ' + habit.name"
+                  >
+                    <app-icon name="x" [size]="13" [stroke]="2.5" />
+                  </button>
+                </span>
+              } @empty {
+                <span class="muted">Nenhum hábito nesta rotina ainda.</span>
+              }
+              @if (item.available.length) {
+                <label class="add-member">
+                  <span class="sr-only">Adicionar hábito a {{ item.routine.name }}</span>
+                  <app-icon name="plus" [size]="14" [stroke]="2.5" />
+                  <select (change)="addToRoutine(item.routine, $event)" [disabled]="isBusy(item.routine.id)">
+                    <option value="">Adicionar hábito</option>
+                    @for (habit of item.available; track habit.id) {
+                      <option [value]="habit.id">{{ habit.name }}</option>
+                    }
+                  </select>
+                </label>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+</div>
+
+<!-- ---------- Editor dialog ---------- -->
+@if (editor(); as current) {
+  @if (current.kind === 'habit') {
+    <app-dialog
+      [title]="current.habit ? 'Editar hábito' : 'Novo hábito'"
+      subtitle="Dica: comece com algo que leve menos de 2 minutos."
+      (closed)="closeEditor()"
+    >
+      <form class="stack" [formGroup]="habitForm" (ngSubmit)="saveHabit()">
+        <label class="field">
+          <span class="field__label">Nome</span>
+          <input
+            class="input"
+            formControlName="name"
+            placeholder="Ex.: Ler 10 páginas"
+            maxlength="80"
+            [class.is-invalid]="habitForm.controls.name.touched && habitForm.controls.name.invalid"
+            autofocus
+          />
+          @if (habitForm.controls.name.touched && habitForm.controls.name.invalid) {
+            <span class="field__error">Dê um nome ao hábito.</span>
+          }
+        </label>
+        <label class="field">
+          <span class="field__label">Descrição <span class="muted">(opcional)</span></span>
+          <textarea
+            class="input"
+            formControlName="description"
+            placeholder="Quando, onde ou por quê?"
+            maxlength="160"
+          ></textarea>
+        </label>
+        <div class="dialog-actions">
+          <button class="btn btn--ghost" type="button" (click)="closeEditor()">Cancelar</button>
+          <button class="btn btn--primary" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : current.habit ? 'Salvar' : 'Criar hábito' }}
+          </button>
+        </div>
+      </form>
+    </app-dialog>
+  } @else {
+    <app-dialog
+      [title]="current.routine ? 'Renomear rotina' : 'Nova rotina'"
+      subtitle="Depois de criar, adicione os hábitos que fazem parte dela."
+      (closed)="closeEditor()"
+    >
+      <form class="stack" [formGroup]="routineForm" (ngSubmit)="saveRoutine()">
+        <label class="field">
+          <span class="field__label">Nome</span>
+          <input
+            class="input"
+            formControlName="name"
+            placeholder="Ex.: Manhã produtiva"
+            maxlength="60"
+            [class.is-invalid]="routineForm.controls.name.touched && routineForm.controls.name.invalid"
+            autofocus
+          />
+          @if (routineForm.controls.name.touched && routineForm.controls.name.invalid) {
+            <span class="field__error">Dê um nome à rotina.</span>
+          }
+        </label>
+        <div class="dialog-actions">
+          <button class="btn btn--ghost" type="button" (click)="closeEditor()">Cancelar</button>
+          <button class="btn btn--primary" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : current.routine ? 'Salvar' : 'Criar rotina' }}
+          </button>
+        </div>
+      </form>
+    </app-dialog>
+  }
 }
-@if (showHabitForm()) {
-  <form class="create-form panel" [formGroup]="habitForm" (ngSubmit)="createHabit()">
-    <h2>Novo hábito</h2>
-    <div class="form-grid">
-      <label>Nome<input formControlName="name" placeholder="Ex.: Ler 20 páginas" /></label
-      ><label>Descrição<input formControlName="description" placeholder="Opcional" /></label>
-    </div>
-    <div class="form-actions">
-      <button type="button" class="secondary-button" (click)="showHabitForm.set(false)">
-        Cancelar</button
-      ><button class="primary-button" [disabled]="habitForm.invalid">Criar hábito</button>
-    </div>
-  </form>
-}
-@if (showRoutineForm()) {
-  <form
-    class="create-form panel routine-form"
-    [formGroup]="routineForm"
-    (ngSubmit)="createRoutine()"
+
+<!-- ---------- Delete dialog ---------- -->
+@if (pendingDelete(); as pending) {
+  <app-dialog
+    tone="danger"
+    [title]="pending.kind === 'habit' ? 'Excluir hábito?' : 'Excluir rotina?'"
+    [subtitle]="'“' + pending.name + '” e todo o histórico dele serão removidos. Não dá para desfazer.'"
+    (closed)="cancelDelete()"
   >
-    <h2>Nova rotina</h2>
-    <p class="form-help">Agrupe seus hábitos em uma rotina para acompanhar sua evolução.</p>
-    <label>Nome da rotina<input formControlName="name" placeholder="Ex.: Rotina da manhã" /></label>
-    <div class="form-actions">
-      <button type="button" class="secondary-button" (click)="showRoutineForm.set(false)">
+    <div class="dialog-actions">
+      <button class="btn btn--ghost" type="button" (click)="cancelDelete()" [disabled]="deleting()">
         Cancelar
       </button>
-      <button class="primary-button" [disabled]="routineForm.invalid">Criar rotina</button>
-    </div>
-  </form>
-}
-<div class="section-title">
-  <h2>
-    Hábitos <span>{{ habits().length }}</span>
-  </h2>
-</div>
-<div class="cards-grid">
-  @for (habit of habits(); track habit.id) {
-    <article class="habit-card">
-      <div class="card-top">
-        <span class="habit-dot">✦</span
-        ><button
-          class="delete"
-          (click)="deleteHabit(habit)"
-          [attr.aria-label]="'Excluir hábito ' + habit.name"
-        >
-          ×
-        </button>
-      </div>
-      <h3>{{ habit.name }}</h3>
-      <p>{{ habit.description || 'Sem descrição' }}</p>
-      <small>Criado em {{ habit.created_at | date: 'dd/MM/yyyy' }}</small
-      ><button class="complete-button" (click)="completeHabit(habit)">
-        ✓ Marcar como concluído hoje
+      <button class="btn btn--danger" type="button" (click)="confirmDelete()" [disabled]="deleting()">
+        {{ deleting() ? 'Excluindo...' : 'Excluir' }}
       </button>
-    </article>
-  } @empty {
-    <div class="empty panel">Nenhum hábito encontrado. Comece criando um acima.</div>
-  }
-</div>
-<div class="section-title routine-title">
-  <h2>
-    Rotinas <span>{{ routines().length }}</span>
-  </h2>
-  <button class="secondary-button" (click)="showRoutineForm.set(!showRoutineForm())">
-    + Criar rotina
-  </button>
-</div>
-<div class="routine-list">
-  @for (routine of routines(); track routine.id) {
-    <div class="routine-row">
-      <div class="routine-heading">
-        <span class="routine-icon">▦</span><strong>{{ routine.name }}</strong
-        ><small>{{ routine.created_at | date: 'dd/MM/yyyy' }}</small
-        ><button
-          class="delete"
-          (click)="deleteRoutine(routine)"
-          [attr.aria-label]="'Excluir rotina ' + routine.name"
-        >
-          ×
-        </button>
-      </div>
-      <div class="routine-habits">
-        <strong>Hábitos da rotina</strong>
-        @for (habit of routineHabits()[routine.id] || []; track habit.id) {
-          <div class="routine-habit">
-            <span>{{ habit.name }}</span>
-            <button
-              class="remove-habit"
-              (click)="removeHabitFromRoutine(routine.id, habit)"
-              [attr.aria-label]="'Remover ' + habit.name + ' da rotina ' + routine.name"
-            >
-              Remover
-            </button>
-          </div>
-        } @empty {
-          <p class="form-help">Nenhum hábito foi adicionado a esta rotina.</p>
-        }
-        <label class="add-habit-control">
-          Adicionar hábito
-          <select
-            [attr.aria-label]="'Adicionar hábito à rotina ' + routine.name"
-            (change)="addHabitToRoutine(routine.id, $event)"
-          >
-            <option value="">Selecione um hábito</option>
-            @for (habit of availableHabits(routine.id); track habit.id) {
-              <option [value]="habit.id">{{ habit.name }}</option>
-            }
-          </select>
-        </label>
-      </div>
     </div>
-  } @empty {
-    <div class="empty panel">Rotinas ajudam você a agrupar hábitos.</div>
-  }
-</div>
+  </app-dialog>
+}
