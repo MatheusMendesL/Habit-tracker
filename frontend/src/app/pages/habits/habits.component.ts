@@ -5,102 +5,16 @@ import { HabitService } from '../../core/services/habit.service';
 import { RoutineService } from '../../core/services/routine.service';
 import { Habit, Routine } from '../../core/models/models';
 
+type PendingDelete = {
+  type: 'habit' | 'routine';
+  id: string;
+  name: string;
+};
+
 @Component({
   selector: 'app-habits',
   imports: [ReactiveFormsModule, DatePipe],
-  template: `
-    <div class="page-header">
-      <div>
-        <p class="eyebrow">ORGANIZAÇÃO</p>
-        <h1>Hábitos e rotinas</h1>
-        <p class="muted">Pequenas ações repetidas criam grandes mudanças.</p>
-      </div>
-      <button class="primary-button" (click)="showHabitForm.set(!showHabitForm())">
-        + Novo hábito
-      </button>
-    </div>
-    @if (message()) {
-      <div class="success-box">{{ message() }}</div>
-    }
-    @if (error()) {
-      <div class="error-box">{{ error() }}</div>
-    }
-    @if (showHabitForm()) {
-      <form class="create-form panel" [formGroup]="habitForm" (ngSubmit)="createHabit()">
-        <h2>Novo hábito</h2>
-        <div class="form-grid">
-          <label>Nome<input formControlName="name" placeholder="Ex.: Ler 20 páginas" /></label
-          ><label>Descrição<input formControlName="description" placeholder="Opcional" /></label>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="showHabitForm.set(false)">
-            Cancelar</button
-          ><button class="primary-button" [disabled]="habitForm.invalid">Criar hábito</button>
-        </div>
-      </form>
-    }
-    @if (showRoutineForm()) {
-      <form
-        class="create-form panel routine-form"
-        [formGroup]="routineForm"
-        (ngSubmit)="createRoutine()"
-      >
-        <h2>Nova rotina</h2>
-        <p class="form-help">Agrupe seus hábitos em uma rotina para acompanhar sua evolução.</p>
-        <label
-          >Nome da rotina<input formControlName="name" placeholder="Ex.: Rotina da manhã"
-        /></label>
-        <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="showRoutineForm.set(false)">
-            Cancelar
-          </button>
-          <button class="primary-button" [disabled]="routineForm.invalid">Criar rotina</button>
-        </div>
-      </form>
-    }
-    <div class="section-title">
-      <h2>
-        Hábitos <span>{{ habits().length }}</span>
-      </h2>
-    </div>
-    <div class="cards-grid">
-      @for (habit of habits(); track habit.id) {
-        <article class="habit-card">
-          <div class="card-top">
-            <span class="habit-dot">✦</span
-            ><button class="delete" (click)="deleteHabit(habit)">×</button>
-          </div>
-          <h3>{{ habit.name }}</h3>
-          <p>{{ habit.description || 'Sem descrição' }}</p>
-          <small>Criado em {{ habit.created_at | date: 'dd/MM/yyyy' }}</small
-          ><button class="complete-button" (click)="completeHabit(habit)">
-            ✓ Marcar como concluído hoje
-          </button>
-        </article>
-      } @empty {
-        <div class="empty panel">Nenhum hábito encontrado. Comece criando um acima.</div>
-      }
-    </div>
-    <div class="section-title routine-title">
-      <h2>
-        Rotinas <span>{{ routines().length }}</span>
-      </h2>
-      <button class="secondary-button" (click)="showRoutineForm.set(!showRoutineForm())">
-        + Criar rotina
-      </button>
-    </div>
-    <div class="routine-list">
-      @for (routine of routines(); track routine.id) {
-        <div class="routine-row">
-          <span class="routine-icon">▦</span><strong>{{ routine.name }}</strong
-          ><small>{{ routine.created_at | date: 'dd/MM/yyyy' }}</small
-          ><button class="delete" (click)="deleteRoutine(routine)">×</button>
-        </div>
-      } @empty {
-        <div class="empty panel">Rotinas ajudam você a agrupar hábitos.</div>
-      }
-    </div>
-  `,
+  templateUrl: './habits.component.html',
   styles: [
     `
       .page-header {
@@ -279,18 +193,119 @@ import { Habit, Routine } from '../../core/models/models';
         gap: 8px;
       }
       .routine-row {
-        display: flex;
-        align-items: center;
+        display: grid;
         gap: 14px;
         padding: 15px;
       }
-      .routine-row strong {
+      .routine-heading {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .routine-heading strong {
         color: #344054;
         flex: 1;
       }
       .routine-icon {
         color: #635bff;
         font-size: 21px;
+      }
+      .routine-habits {
+        display: grid;
+        gap: 8px;
+        padding-left: 35px;
+      }
+      .routine-habits > strong {
+        color: #455167;
+        font-size: 12px;
+      }
+      .routine-habit {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        color: #667085;
+        font-size: 12px;
+      }
+      .remove-habit {
+        border: 0;
+        background: none;
+        color: #c53d4a;
+        cursor: pointer;
+        font-size: 11px;
+      }
+      .dialog-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: rgb(18 25 43 / 55%);
+      }
+      .confirm-dialog {
+        width: min(100%, 430px);
+        padding: 26px;
+        border: 1px solid #e8ebf1;
+        border-radius: 18px;
+        background: #fff;
+      }
+      .dialog-icon {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        border-radius: 14px;
+        background: #fff0ef;
+        color: #d92d20;
+        font-size: 22px;
+        font-weight: 800;
+      }
+      .confirm-dialog h2 {
+        margin: 18px 0 8px;
+        color: #152238;
+        font-size: 20px;
+      }
+      .confirm-dialog p {
+        margin: 0;
+        color: #667085;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .confirm-dialog .dialog-error {
+        margin-top: 12px;
+        color: #c53d4a;
+      }
+      .dialog-actions {
+        display: flex;
+        justify-content: end;
+        gap: 10px;
+        margin-top: 24px;
+      }
+      .danger-button {
+        border: 0;
+        border-radius: 9px;
+        padding: 12px 17px;
+        background: #d92d20;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .dialog-actions button:disabled {
+        cursor: wait;
+        opacity: 0.65;
+      }
+      .add-habit-control {
+        max-width: 320px;
+        margin-top: 6px;
+      }
+      select {
+        padding: 10px;
+        border: 1px solid #e1e5ec;
+        border-radius: 8px;
+        font: inherit;
+        color: #455167;
+        background: #fff;
       }
       .empty {
         padding: 30px;
@@ -322,10 +337,13 @@ export class HabitsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   readonly habits = signal<Habit[]>([]);
   readonly routines = signal<Routine[]>([]);
+  readonly routineHabits = signal<Record<string, Habit[]>>({});
   readonly showHabitForm = signal(false);
   readonly showRoutineForm = signal(false);
   readonly message = signal('');
   readonly error = signal('');
+  readonly pendingDelete = signal<PendingDelete | null>(null);
+  readonly deleting = signal(false);
   readonly habitForm = this.fb.nonNullable.group({
     name: ['', Validators.required],
     description: [''],
@@ -337,13 +355,58 @@ export class HabitsComponent implements OnInit {
     this.load();
   }
   load(): void {
+    this.error.set('');
     this.habitService.list().subscribe({
-      next: (r: { habits: any }) => this.habits.set(r.habits || []),
+      next: (r) => this.habits.set(r.habits || []),
       error: () => this.error.set('Não foi possível carregar os hábitos.'),
     });
     this.routineService.list().subscribe({
-      next: (r: { routines: any }) => this.routines.set(r.routines || []),
+      next: (r) => {
+        const routines = r.routines || [];
+        this.routines.set(routines);
+        this.loadRoutineHabits(routines);
+      },
       error: () => this.error.set('Não foi possível carregar as rotinas.'),
+    });
+  }
+  private loadRoutineHabits(routines: Routine[]): void {
+    routines.forEach((routine) => {
+      this.routineService.habits(routine.id).subscribe({
+        next: ({ habits }) =>
+          this.routineHabits.update((current) => ({ ...current, [routine.id]: habits || [] })),
+        error: () =>
+          this.error.set(`Não foi possível carregar os hábitos da rotina "${routine.name}".`),
+      });
+    });
+  }
+  availableHabits(routineId: string): Habit[] {
+    const assigned = new Set((this.routineHabits()[routineId] || []).map((habit) => habit.id));
+    return this.habits().filter((habit) => !assigned.has(habit.id));
+  }
+  addHabitToRoutine(routineId: string, event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const habitId = select.value;
+    if (!habitId) return;
+    this.error.set('');
+    this.routineService.addHabit(routineId, habitId).subscribe({
+      next: () => {
+        select.value = '';
+        this.message.set('Hábito adicionado à rotina.');
+        const routine = this.routines().find((item) => item.id === routineId);
+        if (routine) this.loadRoutineHabits([routine]);
+      },
+      error: () => this.error.set('Não foi possível adicionar o hábito à rotina.'),
+    });
+  }
+  removeHabitFromRoutine(routineId: string, habit: Habit): void {
+    this.error.set('');
+    this.routineService.removeHabit(routineId, habit.id).subscribe({
+      next: () => {
+        this.message.set('Hábito removido da rotina.');
+        const routine = this.routines().find((item) => item.id === routineId);
+        if (routine) this.loadRoutineHabits([routine]);
+      },
+      error: () => this.error.set('Não foi possível remover o hábito da rotina.'),
     });
   }
   createHabit(): void {
@@ -365,11 +428,8 @@ export class HabitsComponent implements OnInit {
     });
   }
   deleteHabit(habit: Habit): void {
-    if (!confirm(`Excluir "${habit.name}"?`)) return;
-    this.habitService.remove(habit.id).subscribe({
-      next: () => this.load(),
-      error: () => this.error.set('Não foi possível excluir o hábito.'),
-    });
+    this.error.set('');
+    this.pendingDelete.set({ type: 'habit', id: habit.id, name: habit.name });
   }
   createRoutine(): void {
     if (this.routineForm.invalid) return;
@@ -384,7 +444,40 @@ export class HabitsComponent implements OnInit {
     });
   }
   deleteRoutine(routine: Routine): void {
-    if (!confirm(`Excluir "${routine.name}"?`)) return;
-    this.routineService.remove(routine.id).subscribe({ next: () => this.load() });
+    this.error.set('');
+    this.pendingDelete.set({ type: 'routine', id: routine.id, name: routine.name });
+  }
+  cancelDelete(): void {
+    if (this.deleting()) return;
+    this.pendingDelete.set(null);
+  }
+  confirmDelete(): void {
+    const pending = this.pendingDelete();
+    if (!pending || this.deleting()) return;
+
+    this.deleting.set(true);
+    this.error.set('');
+    const request =
+      pending.type === 'habit'
+        ? this.habitService.remove(pending.id)
+        : this.routineService.remove(pending.id);
+    request.subscribe({
+      next: () => {
+        this.pendingDelete.set(null);
+        this.deleting.set(false);
+        this.message.set(
+          pending.type === 'habit'
+            ? 'Hábito excluído com sucesso.'
+            : 'Rotina excluída com sucesso.',
+        );
+        this.load();
+      },
+      error: () => {
+        this.deleting.set(false);
+        this.error.set(
+          `Não foi possível excluir ${pending.type === 'habit' ? 'o hábito' : 'a rotina'}.`,
+        );
+      },
+    });
   }
 }

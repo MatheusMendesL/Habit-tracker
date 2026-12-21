@@ -6,8 +6,9 @@ import { User } from '../models/models';
 @Injectable({ providedIn: 'root' })
 export class SocialService {
   private readonly api = inject(ApiService);
-  searchUsers(name: string): Observable<{ users: User[] }> {
-    return this.api.post('/user/SearchUsers', { name });
+  searchUsers(query: string): Observable<{ users: User[] }> {
+    const filter = query.includes('@') ? { email: query } : { name: query };
+    return this.api.post('/user/SearchUsers', filter);
   }
   followers(id: string): Observable<{ users: User[] }> {
     return this.api.get(`/social/ListFollowers/${id}`);

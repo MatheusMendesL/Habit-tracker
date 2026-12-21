@@ -1,0 +1,49 @@
+<main class="auth-page">
+  <div class="auth-card">
+    <a class="auth-brand" routerLink="/login"
+      ><span class="brand-mark">H</span> Habit<span>flow</span></a
+    >
+    <div class="auth-heading">
+      <p class="eyebrow">{{ isSignup ? 'COMECE HOJE' : 'BEM-VINDO DE VOLTA' }}</p>
+      <h1>{{ isSignup ? 'Construa sua melhor rotina.' : 'Sua consistência começa aqui.' }}</h1>
+      <p class="muted">
+        {{
+          isSignup
+            ? 'Crie sua conta e transforme pequenas ações em grandes resultados.'
+            : 'Entre para acompanhar seu progresso e manter o ritmo.'
+        }}
+      </p>
+    </div>
+    @if (error()) {
+      <div class="error-box">{{ error() }}</div>
+    }
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      @if (isSignup) {
+        <label>Nome<input formControlName="name" placeholder="Como podemos te chamar?" /></label>
+        <label>Telefone<input formControlName="tel" placeholder="(00) 00000-0000" /></label>
+      }
+      <label
+        >E-mail<input type="email" formControlName="email" placeholder="voce@email.com"
+      /></label>
+      <label
+        >Senha<input
+          type="password"
+          formControlName="password"
+          placeholder="Mínimo de 6 caracteres"
+      /></label>
+      <button class="primary-button" [disabled]="form.invalid || loading()">
+        {{ loading() ? 'Aguarde...' : isSignup ? 'Criar minha conta' : 'Entrar na conta' }}
+      </button>
+    </form>
+    <p class="switch">
+      {{ isSignup ? 'Já tem uma conta?' : 'Ainda não tem uma conta?' }}
+      <a [routerLink]="isSignup ? '/login' : '/signup'">{{
+        isSignup ? 'Entrar' : 'Criar conta'
+      }}</a>
+    </p>
+  </div>
+  <div class="auth-aside">
+    <div class="quote">“A motivação faz você começar. O hábito faz você continuar.”</div>
+    <div class="dots">● ● ●</div>
+  </div>
+</main>

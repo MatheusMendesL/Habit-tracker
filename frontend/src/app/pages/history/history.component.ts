@@ -8,49 +8,7 @@ import { Habit, HabitLog, Routine, RoutineLog } from '../../core/models/models';
 @Component({
   selector: 'app-history',
   imports: [DatePipe],
-  template: `
-    <div class="page-header">
-      <div>
-        <p class="eyebrow">PROGRESSO</p>
-        <h1>Histórico</h1>
-        <p class="muted">Veja as pequenas vitórias que você acumulou.</p>
-      </div>
-    </div>
-    @if (loading()) {
-      <div class="loading">Carregando histórico...</div>
-    } @else {
-      <div class="history-grid">
-        <section class="panel">
-          <h2>Conclusões de hábitos</h2>
-          @for (item of habitEntries(); track item.id) {
-            <div class="history-row">
-              <span class="dot">✓</span>
-              <div>
-                <strong>{{ item.name }}</strong
-                ><small>{{ item.date | date: 'dd/MM/yyyy, HH:mm' }}</small>
-              </div>
-            </div>
-          } @empty {
-            <div class="empty">Nenhuma conclusão registrada.</div>
-          }
-        </section>
-        <section class="panel">
-          <h2>Conclusões de rotinas</h2>
-          @for (item of routineEntries(); track item.id) {
-            <div class="history-row">
-              <span class="dot routine">✓</span>
-              <div>
-                <strong>{{ item.name }}</strong
-                ><small>{{ item.date | date: 'dd/MM/yyyy, HH:mm' }}</small>
-              </div>
-            </div>
-          } @empty {
-            <div class="empty">Nenhuma conclusão registrada.</div>
-          }
-        </section>
-      </div>
-    }
-  `,
+  templateUrl: './history.component.html',
   styles: [
     `
       .page-header {
@@ -125,6 +83,12 @@ import { Habit, HabitLog, Routine, RoutineLog } from '../../core/models/models';
         font-size: 13px;
         padding: 30px;
       }
+      .error {
+        padding: 18px;
+        border-radius: 8px;
+        color: #c53d4a;
+        background: #fff0f0;
+      }
       @media (max-width: 650px) {
         .history-grid {
           grid-template-columns: 1fr;
@@ -137,6 +101,7 @@ export class HistoryComponent implements OnInit {
   private readonly habitService = inject(HabitService);
   private readonly routineService = inject(RoutineService);
   readonly loading = signal(true);
+  readonly error = signal('');
   readonly habitEntries = signal<{ id: string; name: string; date: string }[]>([]);
   readonly routineEntries = signal<{ id: string; name: string; date: string }[]>([]);
   ngOnInit(): void {
@@ -149,20 +114,29 @@ export class HistoryComponent implements OnInit {
         forkJoin({
           habitLogs: habitRequests.length ? forkJoin(habitRequests) : [[]],
           routineLogs: routineRequests.length ? forkJoin(routineRequests) : [[]],
-        }).subscribe((logs) => {
-          this.habitEntries.set(
-            this.flattenHabits(data.habits.habits, logs.habitLogs as { logs: HabitLog[] }[]),
-          );
-          this.routineEntries.set(
-            this.flattenRoutines(
-              data.routines.routines,
-              logs.routineLogs as { logs: RoutineLog[] }[],
-            ),
-          );
-          this.loading.set(false);
-        });
+        }).subscribe(
+          (logs) => {
+            this.habitEntries.set(
+              this.flattenHabits(data.habits.habits, logs.habitLogs as { logs: HabitLog[] }[]),
+            );
+            this.routineEntries.set(
+              this.flattenRoutines(
+                data.routines.routines,
+                logs.routineLogs as { logs: RoutineLog[] }[],
+              ),
+            );
+            this.loading.set(false);
+          },
+          () => {
+            this.error.set('Não foi possível carregar o histórico.');
+            this.loading.set(false);
+          },
+        );
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.error.set('Não foi possível carregar o histórico.');
+        this.loading.set(false);
+      },
     });
   }
   private flattenHabits(

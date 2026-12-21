@@ -1,0 +1,168 @@
+<div class="page-header">
+  <div>
+    <p class="eyebrow">ORGANIZAÇÃO</p>
+    <h1>Hábitos e rotinas</h1>
+    <p class="muted">Pequenas ações repetidas criam grandes mudanças.</p>
+  </div>
+  <button class="primary-button" (click)="showHabitForm.set(!showHabitForm())">
+    + Novo hábito
+  </button>
+</div>
+@if (message()) {
+  <div class="success-box">{{ message() }}</div>
+}
+@if (error()) {
+  <div class="error-box">{{ error() }}</div>
+}
+@if (pendingDelete(); as pending) {
+  <div
+    class="dialog-backdrop"
+    role="presentation"
+    tabindex="-1"
+    (click)="cancelDelete()"
+    (keydown.escape)="cancelDelete()"
+  >
+    <section
+      class="confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-description"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="dialog-icon" aria-hidden="true">!</div>
+      <h2 id="confirm-title">Excluir {{ pending.type === 'habit' ? 'hábito' : 'rotina' }}?</h2>
+      <p id="confirm-description">
+        Você está prestes a excluir <strong>{{ pending.name }}</strong
+        >. Essa ação não pode ser desfeita.
+      </p>
+      @if (error()) {
+        <p class="dialog-error" role="alert">{{ error() }}</p>
+      }
+      <div class="dialog-actions">
+        <button class="secondary-button" [disabled]="deleting()" (click)="cancelDelete()">
+          Cancelar
+        </button>
+        <button class="danger-button" [disabled]="deleting()" (click)="confirmDelete()">
+          {{ deleting() ? 'Excluindo...' : 'Excluir' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+@if (showHabitForm()) {
+  <form class="create-form panel" [formGroup]="habitForm" (ngSubmit)="createHabit()">
+    <h2>Novo hábito</h2>
+    <div class="form-grid">
+      <label>Nome<input formControlName="name" placeholder="Ex.: Ler 20 páginas" /></label
+      ><label>Descrição<input formControlName="description" placeholder="Opcional" /></label>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="secondary-button" (click)="showHabitForm.set(false)">
+        Cancelar</button
+      ><button class="primary-button" [disabled]="habitForm.invalid">Criar hábito</button>
+    </div>
+  </form>
+}
+@if (showRoutineForm()) {
+  <form
+    class="create-form panel routine-form"
+    [formGroup]="routineForm"
+    (ngSubmit)="createRoutine()"
+  >
+    <h2>Nova rotina</h2>
+    <p class="form-help">Agrupe seus hábitos em uma rotina para acompanhar sua evolução.</p>
+    <label>Nome da rotina<input formControlName="name" placeholder="Ex.: Rotina da manhã" /></label>
+    <div class="form-actions">
+      <button type="button" class="secondary-button" (click)="showRoutineForm.set(false)">
+        Cancelar
+      </button>
+      <button class="primary-button" [disabled]="routineForm.invalid">Criar rotina</button>
+    </div>
+  </form>
+}
+<div class="section-title">
+  <h2>
+    Hábitos <span>{{ habits().length }}</span>
+  </h2>
+</div>
+<div class="cards-grid">
+  @for (habit of habits(); track habit.id) {
+    <article class="habit-card">
+      <div class="card-top">
+        <span class="habit-dot">✦</span
+        ><button
+          class="delete"
+          (click)="deleteHabit(habit)"
+          [attr.aria-label]="'Excluir hábito ' + habit.name"
+        >
+          ×
+        </button>
+      </div>
+      <h3>{{ habit.name }}</h3>
+      <p>{{ habit.description || 'Sem descrição' }}</p>
+      <small>Criado em {{ habit.created_at | date: 'dd/MM/yyyy' }}</small
+      ><button class="complete-button" (click)="completeHabit(habit)">
+        ✓ Marcar como concluído hoje
+      </button>
+    </article>
+  } @empty {
+    <div class="empty panel">Nenhum hábito encontrado. Comece criando um acima.</div>
+  }
+</div>
+<div class="section-title routine-title">
+  <h2>
+    Rotinas <span>{{ routines().length }}</span>
+  </h2>
+  <button class="secondary-button" (click)="showRoutineForm.set(!showRoutineForm())">
+    + Criar rotina
+  </button>
+</div>
+<div class="routine-list">
+  @for (routine of routines(); track routine.id) {
+    <div class="routine-row">
+      <div class="routine-heading">
+        <span class="routine-icon">▦</span><strong>{{ routine.name }}</strong
+        ><small>{{ routine.created_at | date: 'dd/MM/yyyy' }}</small
+        ><button
+          class="delete"
+          (click)="deleteRoutine(routine)"
+          [attr.aria-label]="'Excluir rotina ' + routine.name"
+        >
+          ×
+        </button>
+      </div>
+      <div class="routine-habits">
+        <strong>Hábitos da rotina</strong>
+        @for (habit of routineHabits()[routine.id] || []; track habit.id) {
+          <div class="routine-habit">
+            <span>{{ habit.name }}</span>
+            <button
+              class="remove-habit"
+              (click)="removeHabitFromRoutine(routine.id, habit)"
+              [attr.aria-label]="'Remover ' + habit.name + ' da rotina ' + routine.name"
+            >
+              Remover
+            </button>
+          </div>
+        } @empty {
+          <p class="form-help">Nenhum hábito foi adicionado a esta rotina.</p>
+        }
+        <label class="add-habit-control">
+          Adicionar hábito
+          <select
+            [attr.aria-label]="'Adicionar hábito à rotina ' + routine.name"
+            (change)="addHabitToRoutine(routine.id, $event)"
+          >
+            <option value="">Selecione um hábito</option>
+            @for (habit of availableHabits(routine.id); track habit.id) {
+              <option [value]="habit.id">{{ habit.name }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    </div>
+  } @empty {
+    <div class="empty panel">Rotinas ajudam você a agrupar hábitos.</div>
+  }
+</div>

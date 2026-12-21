@@ -1,0 +1,28 @@
+<div class="page-header">
+  <div>
+    <p class="eyebrow">CONTA</p>
+    <h1>Meu perfil</h1>
+    <p class="muted">Gerencie suas informações pessoais.</p>
+  </div>
+</div>
+@if (message()) {
+  <div class="success-box">{{ message() }}</div>
+}
+@if (error()) {
+  <div class="error-box">{{ error() }}</div>
+}
+<section class="profile-card panel">
+  <div class="profile-cover"></div>
+  <div class="profile-info">
+    <div class="big-avatar">{{ (user()?.name || 'U').charAt(0).toUpperCase() }}</div>
+    <div>
+      <h2>{{ user()?.name }}</h2>
+      <p>{{ user()?.email }}</p>
+    </div>
+  </div>
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <label>Nome<input formControlName="name" /></label
+    ><label>E-mail<input formControlName="email" type="email" /></label
+    ><button class="primary-button" [disabled]="form.invalid">Salvar alterações</button>
+  </form>
+</section>

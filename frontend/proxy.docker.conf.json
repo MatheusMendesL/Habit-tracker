@@ -1,0 +1,15 @@
+{
+  "/api/v1/auth": {
+    "target": "http://auth-service:3000",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api/v1/auth": "/auth"
+    }
+  },
+  "/api": {
+    "target": "http://gateway:8084",
+    "secure": false,
+    "changeOrigin": true
+  }
+}

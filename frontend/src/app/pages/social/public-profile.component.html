@@ -1,0 +1,44 @@
+@if (loading()) {
+  <div class="state">Carregando perfil...</div>
+} @else if (error()) {
+  <div class="error">{{ error() }}</div>
+  <a class="back-link" routerLink="/social">Voltar à comunidade</a>
+} @else if (user(); as profile) {
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">COMUNIDADE</p>
+      <h1>{{ profile.name }}</h1>
+      <p class="muted">{{ profile.email }}</p>
+    </div>
+    <a class="secondary-button" routerLink="/social">Voltar</a>
+  </div>
+  <div class="profile-grid">
+    <section class="panel">
+      <h2>
+        Hábitos <span>{{ habits().length }}</span>
+      </h2>
+      @for (habit of habits(); track habit.id) {
+        <article class="item">
+          <strong>{{ habit.name }}</strong>
+          <p>{{ habit.description || 'Sem descrição' }}</p>
+          <small>Criado em {{ habit.created_at | date: 'dd/MM/yyyy' }}</small>
+        </article>
+      } @empty {
+        <p class="empty">{{ profile.name }} ainda não tem hábitos.</p>
+      }
+    </section>
+    <section class="panel">
+      <h2>
+        Rotinas <span>{{ routines().length }}</span>
+      </h2>
+      @for (routine of routines(); track routine.id) {
+        <article class="item">
+          <strong>{{ routine.name }}</strong>
+          <small>Criada em {{ routine.created_at | date: 'dd/MM/yyyy' }}</small>
+        </article>
+      } @empty {
+        <p class="empty">{{ profile.name }} ainda não tem rotinas.</p>
+      }
+    </section>
+  </div>
+}

@@ -1,51 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { SocialService } from '../../core/services/social.service';
 import { AuthService } from '../../core/services/auth.service';
 import { User } from '../../core/models/models';
 
 @Component({
   selector: 'app-social',
-  imports: [FormsModule],
-  template: `
-    <div class="page-header">
-      <div>
-        <p class="eyebrow">COMUNIDADE</p>
-        <h1>Conecte-se</h1>
-        <p class="muted">Encontre pessoas e acompanhe jornadas em conjunto.</p>
-      </div>
-    </div>
-    <section class="search panel">
-      <h2>Encontrar usuários</h2>
-      <div class="search-row">
-        <input [(ngModel)]="query" placeholder="Buscar por nome" /><button
-          class="primary-button"
-          (click)="search()"
-        >
-          Buscar
-        </button>
-      </div>
-    </section>
-    @if (message()) {
-      <div class="success-box">{{ message() }}</div>
-    }
-    <div class="user-grid">
-      @for (person of results(); track person.id) {
-        <article class="user-card">
-          <div class="avatar">{{ person.name.charAt(0).toUpperCase() }}</div>
-          <div>
-            <strong>{{ person.name }}</strong
-            ><small>{{ person.email }}</small>
-          </div>
-          <button class="follow-button" (click)="follow(person)">Seguir</button>
-        </article>
-      } @empty {
-        @if (searched()) {
-          <div class="empty">Nenhum usuário encontrado.</div>
-        }
-      }
-    </div>
-  `,
+  imports: [FormsModule, RouterLink],
+  templateUrl: './social.component.html',
   styles: [
     `
       .page-header {
@@ -108,6 +71,17 @@ import { User } from '../../core/models/models';
         padding: 12px;
         margin: 16px 0;
       }
+      .error-box {
+        color: #c53d4a;
+        background: #fff0f0;
+        border-radius: 8px;
+        padding: 12px;
+        margin: 16px 0;
+      }
+      .loading {
+        margin-top: 20px;
+        color: #8993a5;
+      }
       .user-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -153,6 +127,17 @@ import { User } from '../../core/models/models';
         font-size: 11px;
         padding: 8px 10px;
       }
+      .user-actions {
+        display: grid;
+        gap: 6px;
+      }
+      .profile-button {
+        color: #635bff;
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+      }
       .empty {
         color: #99a1b0;
         padding: 25px;
@@ -172,23 +157,41 @@ import { User } from '../../core/models/models';
 })
 export class SocialComponent {
   private readonly socialService = inject(SocialService);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   query = '';
   readonly results = signal<User[]>([]);
   readonly searched = signal(false);
   readonly message = signal('');
+  readonly error = signal('');
+  readonly loading = signal(false);
   search(): void {
-    if (!this.query.trim()) return;
-    this.socialService.searchUsers(this.query.trim()).subscribe({
+    const query = this.query.trim();
+    this.error.set('');
+    this.message.set('');
+    this.searched.set(true);
+    if (!query) {
+      this.results.set([]);
+      this.error.set('Digite um nome ou e-mail para pesquisar.');
+      return;
+    }
+    this.loading.set(true);
+    this.results.set([]);
+    this.socialService.searchUsers(query).subscribe({
       next: ({ users }) => {
-        this.results.set((users || []).filter((user) => user.id !== this.auth.user()?.id));
-        this.searched.set(true);
+        this.results.set(users || []);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('Não foi possível pesquisar usuários. Tente novamente.');
+        this.loading.set(false);
       },
     });
   }
   follow(person: User): void {
-    this.socialService
-      .follow(person.id)
-      .subscribe({ next: () => this.message.set(`Agora você segue ${person.name}.`) });
+    this.error.set('');
+    this.socialService.follow(person.id).subscribe({
+      next: () => this.message.set(`Agora você segue ${person.name}.`),
+      error: () => this.error.set(`Não foi possível seguir ${person.name}.`),
+    });
   }
 }

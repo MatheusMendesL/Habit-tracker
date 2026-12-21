@@ -1,0 +1,89 @@
+<div class="page-header">
+  <div>
+    <p class="eyebrow">VISÃO GERAL</p>
+    <h1>Bom dia, {{ auth.user()?.name?.split(' ')?.[0] || 'você' }} <span>✦</span></h1>
+    <p class="muted">Um passo de cada vez. Você está no caminho certo.</p>
+  </div>
+  <a class="primary-button compact" routerLink="/habits">+ Novo hábito</a>
+</div>
+@if (loading()) {
+  <div class="loading">Carregando seu progresso...</div>
+} @else if (error()) {
+  <div class="error-box">{{ error() }}</div>
+} @else {
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-icon purple">◒</span>
+      <div>
+        <strong>{{ stats()?.completed_habits || 0 }}</strong
+        ><small>hábitos concluídos</small>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon orange">♨</span>
+      <div>
+        <strong>{{ stats()?.current_habit_streak || 0 }} dias</strong><small>streak atual</small>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon green">↗</span>
+      <div>
+        <strong>{{ stats()?.longest_habit_streak || 0 }} dias</strong><small>melhor streak</small>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon blue">◷</span>
+      <div>
+        <strong>{{ stats()?.completed_routines || 0 }}</strong
+        ><small>rotinas concluídas</small>
+      </div>
+    </div>
+  </div>
+  <div class="content-grid">
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Seus hábitos</h2>
+          <p class="muted">Continue construindo consistência</p>
+        </div>
+        <a routerLink="/habits">Ver todos →</a>
+      </div>
+      @if (!habits().length) {
+        <div class="empty">
+          Você ainda não criou hábitos.<a routerLink="/habits">Criar primeiro hábito</a>
+        </div>
+      }
+      @for (habit of habits().slice(0, 5); track habit.id) {
+        <div class="list-row">
+          <span class="check">✓</span>
+          <div>
+            <strong>{{ habit.name }}</strong
+            ><small>{{ habit.description || 'Sem descrição' }}</small>
+          </div>
+          <span class="arrow">›</span>
+        </div>
+      }
+    </section>
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Suas rotinas</h2>
+          <p class="muted">Organize seus hábitos</p>
+        </div>
+        <a routerLink="/habits">Gerenciar →</a>
+      </div>
+      @if (!routines().length) {
+        <div class="empty">Nenhuma rotina criada ainda.</div>
+      }
+      @for (routine of routines(); track routine.id) {
+        <div class="list-row">
+          <span class="routine-icon">▦</span>
+          <div>
+            <strong>{{ routine.name }}</strong
+            ><small>Criada em {{ routine.created_at | date: 'dd/MM/yyyy' }}</small>
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+}

@@ -1,0 +1,43 @@
+<div class="page-header">
+  <div>
+    <p class="eyebrow">PROGRESSO</p>
+    <h1>Histórico</h1>
+    <p class="muted">Veja as pequenas vitórias que você acumulou.</p>
+  </div>
+</div>
+@if (loading()) {
+  <div class="loading">Carregando histórico...</div>
+} @else if (error()) {
+  <div class="error">{{ error() }}</div>
+} @else {
+  <div class="history-grid">
+    <section class="panel">
+      <h2>Conclusões de hábitos</h2>
+      @for (item of habitEntries(); track item.id) {
+        <div class="history-row">
+          <span class="dot">✓</span>
+          <div>
+            <strong>{{ item.name }}</strong
+            ><small>{{ item.date | date: 'dd/MM/yyyy, HH:mm' }}</small>
+          </div>
+        </div>
+      } @empty {
+        <div class="empty">Nenhuma conclusão registrada.</div>
+      }
+    </section>
+    <section class="panel">
+      <h2>Conclusões de rotinas</h2>
+      @for (item of routineEntries(); track item.id) {
+        <div class="history-row">
+          <span class="dot routine">✓</span>
+          <div>
+            <strong>{{ item.name }}</strong
+            ><small>{{ item.date | date: 'dd/MM/yyyy, HH:mm' }}</small>
+          </div>
+        </div>
+      } @empty {
+        <div class="empty">Nenhuma conclusão registrada.</div>
+      }
+    </section>
+  </div>
+}

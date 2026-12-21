@@ -26,7 +26,15 @@ export class HabitService {
   complete(id: string, completedAt: string): Observable<{ success: boolean }> {
     return this.api.post(`/habit/${id}/complete`, { completed_at: completedAt });
   }
-  logs(id: string): Observable<{ logs: HabitLog[] }> {
-    return this.api.get(`/habit/${id}/logs`);
+  logs(
+    id: string,
+    startDate: Date = new Date(0),
+    endDate: Date = new Date(),
+  ): Observable<{ logs: HabitLog[] }> {
+    const params = `start_date=${encodeURIComponent(startDate.toISOString())}&end_date=${encodeURIComponent(endDate.toISOString())}`;
+    return this.api.get(`/habit/${id}/logs?${params}`);
+  }
+  sharedByUser(id: string): Observable<{ habits: Habit[] }> {
+    return this.api.get(`/habit/shared/user/${id}`);
   }
 }
