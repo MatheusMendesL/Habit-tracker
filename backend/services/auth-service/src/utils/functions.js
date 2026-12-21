@@ -23,8 +23,16 @@ async function comparePass(pass, hash) {
     return await bcrypt.compare(pass, hash);
 }
 
+// Never send credential fields to clients.
+function toPublicUser(user) {
+    if (!user) return null
+    const { password, ...publicUser } = user
+    return publicUser
+}
+
 module.exports = {
     response,
     hashPass,
-    comparePass
+    comparePass,
+    toPublicUser
 }

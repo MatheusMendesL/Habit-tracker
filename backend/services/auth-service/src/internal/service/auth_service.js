@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 const redis = require("../../config/redis");
 const userRepository = require("../repository/user_repository");
-const { hashPass, comparePass } = require("../../utils/functions");
+const { hashPass, comparePass, toPublicUser } = require("../../utils/functions");
 const {
   createError,
   ERR_INVALID_CREDENTIALS,
@@ -59,7 +59,7 @@ async function login({ email, password }) {
   await persistRefreshToken(user.id, tokens.refreshToken);
 
   return {
-    user,
+    user: toPublicUser(user),
     ...tokens,
   };
 }
@@ -86,7 +86,7 @@ async function signup({ name, email, tel, password }) {
   await persistRefreshToken(createdUser.insertId, tokens.refreshToken);
 
   return {
-    user: createdUser.data,
+    user: toPublicUser(createdUser.data),
     ...tokens,
   };
 }

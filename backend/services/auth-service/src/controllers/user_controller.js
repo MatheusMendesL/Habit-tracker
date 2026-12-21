@@ -1,5 +1,5 @@
 const userRepository = require("../internal/repository/user_repository");
-const { response } = require("../utils/functions");
+const { response, toPublicUser } = require("../utils/functions");
 
 function buildHttpInfo(req) {
   return {
@@ -16,7 +16,7 @@ async function getUserData(req, res) {
     const result = await userRepository.getUserById(userId);
 
     return res.json(
-      response("success", "Usuario encontrado", result.data, buildHttpInfo(req), null, startedAt)
+      response("success", "Usuario encontrado", result.data.map(toPublicUser), buildHttpInfo(req), null, startedAt)
     );
   } catch (error) {
     return res.status(error.status || 500).json(
@@ -33,7 +33,7 @@ async function getUserDataById(req, res) {
     const result = await userRepository.getUserById(userId);
 
     return res.json(
-      response("success", "Usuario encontrado", result.data, buildHttpInfo(req), null, startedAt)
+      response("success", "Usuario encontrado", result.data.map(toPublicUser), buildHttpInfo(req), null, startedAt)
     );
   } catch (error) {
     return res.status(error.status || 500).json(
