@@ -1,51 +1,115 @@
-<div class="page-header">
-  <div>
-    <p class="eyebrow">COMUNIDADE</p>
-    <h1>Conecte-se</h1>
-    <p class="muted">Encontre pessoas e acompanhe jornadas em conjunto.</p>
+<div class="page">
+  <header class="page-header">
+    <div class="page-header__text">
+      <span class="eyebrow">Comunidade</span>
+      <h1 class="display">Mais fácil <em>juntos</em></h1>
+      <p class="lead">Encontre amigos, siga quem te inspira e veja o que eles compartilham.</p>
+    </div>
+    <div class="counters">
+      <button type="button" (click)="setTab('following')">
+        <strong>{{ following().length }}</strong><span>seguindo</span>
+      </button>
+      <button type="button" (click)="setTab('followers')">
+        <strong>{{ followers().length }}</strong><span>seguidores</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" [class.is-active]="tab() === 'discover'" (click)="setTab('discover')">
+        <app-icon name="search" [size]="16" /> Descobrir
+      </button>
+      <button class="tab" role="tab" [class.is-active]="tab() === 'following'" (click)="setTab('following')">
+        Seguindo <span class="tab__count">{{ following().length }}</span>
+      </button>
+      <button class="tab" role="tab" [class.is-active]="tab() === 'followers'" (click)="setTab('followers')">
+        Seguidores <span class="tab__count">{{ followers().length }}</span>
+      </button>
+    </div>
   </div>
-</div>
-<section class="search panel">
-  <h2>Encontrar usuários</h2>
-  <div class="search-row">
-    <input
-      [(ngModel)]="query"
-      (keyup.enter)="search()"
-      placeholder="Buscar por nome ou e-mail"
-    /><button class="primary-button" (click)="search()" [disabled]="loading()">
-      {{ loading() ? 'Buscando...' : 'Buscar' }}
-    </button>
-  </div>
-</section>
-@if (message()) {
-  <div class="success-box">{{ message() }}</div>
-}
-@if (error()) {
-  <div class="error-box">{{ error() }}</div>
-}
-@if (loading()) {
-  <div class="loading">Buscando usuários...</div>
-}
-<div class="user-grid">
-  @for (person of results(); track person.id) {
-    <article class="user-card">
-      <div class="avatar">{{ person.name.charAt(0).toUpperCase() }}</div>
-      <div>
-        <strong>{{ person.name }}</strong
-        ><small>{{ person.email }}</small>
-      </div>
-      <div class="user-actions">
-        @if (person.id === auth.user()?.id) {
-          <a class="profile-button" routerLink="/profile">Meu perfil</a>
-        } @else {
-          <a class="profile-button" [routerLink]="['/social/profile', person.id]">Ver perfil</a>
-          <button class="follow-button" (click)="follow(person)">Seguir</button>
+
+  @if (tab() === 'discover') {
+    <label class="search">
+      <app-icon class="search__icon" name="search" [size]="20" />
+      <span class="sr-only">Buscar pessoas</span>
+      <input
+        type="search"
+        placeholder="Busque por nome ou e-mail"
+        [ngModel]="query()"
+        (ngModelChange)="onQuery($event)"
+        autocomplete="off"
+      />
+      @if (searching()) {
+        <app-icon class="search__spinner spin" name="loader" [size]="18" />
+      }
+    </label>
+  }
+
+  @if (tab() === 'discover' && !searched()) {
+    <div class="card empty">
+      <span class="empty__icon"><app-icon name="users" [size]="26" /></span>
+      <p class="empty__title">Encontre sua turma</p>
+      <p class="empty__text">
+        Digite pelo menos 2 letras do nome ou um e-mail para encontrar pessoas.
+      </p>
+    </div>
+  } @else if (tab() !== 'discover' && listsLoading()) {
+    <div class="people">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skeleton" style="height: 84px"></div>
+      }
+    </div>
+  } @else if (!list().length) {
+    <div class="card empty">
+      <span class="empty__icon"><app-icon name="search" [size]="26" /></span>
+      <p class="empty__title">
+        @switch (tab()) {
+          @case ('following') { Você ainda não segue ninguém }
+          @case ('followers') { Ninguém te segue ainda }
+          @default { Ninguém encontrado para “{{ query() }}” }
         }
-      </div>
-    </article>
-  } @empty {
-    @if (searched() && !loading() && !error()) {
-      <div class="empty">Nenhum usuário encontrado.</div>
-    }
+      </p>
+      <p class="empty__text">
+        @switch (tab()) {
+          @case ('following') { Use a aba Descobrir para encontrar amigos. }
+          @case ('followers') { Compartilhe seu progresso e convide amigos. }
+          @default { Confira a grafia ou tente pelo e-mail. }
+        }
+      </p>
+      @if (tab() === 'following') {
+        <button class="btn btn--primary" (click)="setTab('discover')">Descobrir pessoas</button>
+      }
+    </div>
+  } @else {
+    <ul class="people">
+      @for (person of list(); track person.id) {
+        <li class="person">
+          <a class="person__link" [routerLink]="['/social/profile', person.id]">
+            <app-avatar [name]="person.name" [size]="48" />
+            <span class="person__text">
+              <strong>{{ person.name }}</strong>
+              <small>{{ person.email }}</small>
+            </span>
+          </a>
+          @if (person.id !== me()) {
+            <button
+              class="btn btn--sm"
+              type="button"
+              [class.btn--primary]="!isFollowing(person)"
+              [class.is-following]="isFollowing(person)"
+              [disabled]="isBusy(person.id)"
+              (click)="toggleFollow(person)"
+            >
+              @if (isFollowing(person)) {
+                <app-icon name="user-check" [size]="15" /> <span class="label">Seguindo</span>
+              } @else {
+                <app-icon name="user-plus" [size]="15" /> Seguir
+              }
+            </button>
+          }
+        </li>
+      }
+    </ul>
   }
 </div>

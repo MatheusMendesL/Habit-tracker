@@ -1,150 +1,99 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { Habit, Routine, User } from '../../core/models/models';
+import { AuthService } from '../../core/services/auth.service';
 import { HabitService } from '../../core/services/habit.service';
 import { RoutineService } from '../../core/services/routine.service';
+import { SocialService } from '../../core/services/social.service';
 import { UserService } from '../../core/services/user.service';
-import { Habit, Routine, User } from '../../core/models/models';
+import { AvatarComponent } from '../../shared/ui/avatar.component';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { ToastService } from '../../shared/ui/toast.service';
 
 @Component({
   selector: 'app-public-profile',
-  imports: [DatePipe, RouterLink],
+  imports: [RouterLink, IconComponent, AvatarComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './public-profile.component.html',
-  styles: [
-    `
-      .page-header {
-        display: flex;
-        align-items: end;
-        justify-content: space-between;
-        margin-bottom: 24px;
-      }
-      .eyebrow {
-        color: #635bff;
-        font-size: 11px;
-        letter-spacing: 1.5px;
-        font-weight: 800;
-      }
-      h1 {
-        margin: 10px 0 4px;
-        color: #152238;
-        font-size: 30px;
-      }
-      .muted,
-      .item p,
-      .item small,
-      .empty,
-      .state {
-        color: #8993a5;
-        font-size: 13px;
-      }
-      .profile-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 20px;
-      }
-      .panel {
-        padding: 22px;
-        border: 1px solid #e8ebf1;
-        border-radius: 14px;
-        background: #fff;
-      }
-      .panel h2 {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin: 0 0 12px;
-        color: #152238;
-        font-size: 16px;
-      }
-      .panel h2 span {
-        padding: 4px 8px;
-        border-radius: 20px;
-        background: #f0efff;
-        color: #635bff;
-        font-size: 11px;
-      }
-      .item {
-        display: grid;
-        gap: 5px;
-        padding: 14px 0;
-        border-top: 1px solid #f0f2f6;
-      }
-      .item strong {
-        color: #344054;
-        font-size: 13px;
-      }
-      .item p {
-        margin: 0;
-      }
-      .item small {
-        font-size: 11px;
-      }
-      .empty,
-      .state {
-        padding: 28px 8px;
-        text-align: center;
-      }
-      .error {
-        margin-bottom: 14px;
-        padding: 14px;
-        border-radius: 8px;
-        background: #fff0f0;
-        color: #c53d4a;
-      }
-      .secondary-button,
-      .back-link {
-        color: #635bff;
-        font-size: 12px;
-        font-weight: 700;
-        text-decoration: none;
-      }
-      .secondary-button {
-        padding: 10px 14px;
-        border-radius: 8px;
-        background: #f0efff;
-      }
-      @media (max-width: 650px) {
-        .profile-grid {
-          grid-template-columns: 1fr;
-        }
-      }
-    `,
-  ],
+  styleUrl: './public-profile.component.css',
 })
 export class PublicProfileComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly habitService = inject(HabitService);
   private readonly routineService = inject(RoutineService);
+  private readonly social = inject(SocialService);
+  private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly loading = signal(true);
   readonly error = signal('');
   readonly user = signal<User | null>(null);
   readonly habits = signal<Habit[]>([]);
   readonly routines = signal<Routine[]>([]);
+  readonly followers = signal<User[]>([]);
+  readonly following = signal<User[]>([]);
+  readonly busy = signal(false);
+
+  readonly me = computed(() => this.auth.user()?.id ?? '');
+  readonly isMe = computed(() => this.user()?.id === this.me());
+  readonly iFollow = computed(() => this.followers().some((u) => u.id === this.me()));
+  readonly followsMe = computed(() => this.following().some((u) => u.id === this.me()));
 
   ngOnInit(): void {
-    const userId = this.route.snapshot.paramMap.get('id');
-    if (!userId) {
-      this.error.set('Perfil não encontrado.');
-      this.loading.set(false);
-      return;
-    }
-
-    forkJoin({
-      user: this.userService.get(userId),
-      habits: this.habitService.sharedByUser(userId),
-      routines: this.routineService.sharedByUser(userId),
-    }).subscribe({
-      next: (data) => {
-        this.user.set(data.user.user);
-        this.habits.set(data.habits.habits || []);
-        this.routines.set(data.routines.routines || []);
+    this.route.paramMap
+      .pipe(
+        map((params) => params.get('id') ?? ''),
+        tap(() => {
+          this.loading.set(true);
+          this.error.set('');
+        }),
+        switchMap((id) =>
+          forkJoin({
+            user: this.userService.get(id).pipe(map((r) => r.user)),
+            habits: this.habitService.sharedByUser(id).pipe(map((r) => r.habits || []), catchError(() => of([] as Habit[]))),
+            routines: this.routineService.sharedByUser(id).pipe(map((r) => r.routines || []), catchError(() => of([] as Routine[]))),
+            followers: this.social.followers(id).pipe(map((r) => r.users || []), catchError(() => of([] as User[]))),
+            following: this.social.following(id).pipe(map((r) => r.users || []), catchError(() => of([] as User[]))),
+          }).pipe(catchError(() => of(null))),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((data) => {
         this.loading.set(false);
+        if (!data) {
+          this.error.set('Não foi possível carregar este perfil.');
+          return;
+        }
+        this.user.set(data.user);
+        this.habits.set(data.habits);
+        this.routines.set(data.routines);
+        this.followers.set(data.followers);
+        this.following.set(data.following);
+      });
+  }
+
+  toggleFollow(): void {
+    const user = this.user();
+    const me = this.auth.user();
+    if (!user || !me || this.busy()) return;
+    const following = this.iFollow();
+    this.busy.set(true);
+    (following ? this.social.unfollow(user.id) : this.social.follow(user.id)).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.followers.update((list) =>
+          following ? list.filter((u) => u.id !== me.id) : [...list, me],
+        );
+        if (following) this.toast.info(`Você deixou de seguir ${user.name}.`);
+        else this.toast.success(`Agora você segue ${user.name}.`);
       },
       error: () => {
-        this.error.set('Não foi possível carregar este perfil.');
-        this.loading.set(false);
+        this.busy.set(false);
+        this.toast.error('Não foi possível atualizar. Tente novamente.');
       },
     });
   }

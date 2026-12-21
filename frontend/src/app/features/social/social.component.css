@@ -1,0 +1,175 @@
+.counters {
+  display: flex;
+  gap: 8px;
+}
+
+.counters button {
+  display: grid;
+  justify-items: start;
+  min-width: 110px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: left;
+  transition: border-color 0.15s var(--ease);
+}
+
+.counters button:hover {
+  border-color: var(--brand);
+}
+
+.counters strong {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.counters span {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.toolbar {
+  display: flex;
+  overflow-x: auto;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search input {
+  width: 100%;
+  height: 58px;
+  padding: 0 52px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--fs-lg);
+  transition:
+    border-color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease);
+}
+
+.search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.search input:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--brand-soft);
+}
+
+.search__icon {
+  position: absolute;
+  left: 18px;
+  color: var(--text-3);
+}
+
+.search__spinner {
+  position: absolute;
+  right: 18px;
+  color: var(--brand);
+}
+
+.people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  animation: page-in 0.35s var(--ease) both;
+  transition: border-color 0.15s var(--ease);
+}
+
+.person:hover {
+  border-color: var(--border-strong);
+}
+
+.person__link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.person__text {
+  min-width: 0;
+  display: grid;
+}
+
+.person__text strong,
+.person__text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.person__link:hover strong {
+  color: var(--brand);
+}
+
+.person__text small {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.is-following {
+  min-width: 112px;
+}
+
+.is-following:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.is-following:hover:not(:disabled) .label {
+  font-size: 0;
+}
+
+.is-following:hover:not(:disabled) .label::after {
+  content: 'Deixar de seguir';
+  font-size: var(--fs-xs);
+}
+
+@media (max-width: 640px) {
+  .counters {
+    width: 100%;
+  }
+
+  .counters button {
+    flex: 1;
+  }
+
+  .people {
+    grid-template-columns: 1fr;
+  }
+
+  .search input {
+    height: 52px;
+    font-size: var(--fs-md);
+  }
+}

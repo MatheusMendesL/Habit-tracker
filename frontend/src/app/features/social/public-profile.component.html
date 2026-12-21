@@ -1,44 +1,96 @@
-@if (loading()) {
-  <div class="state">Carregando perfil...</div>
-} @else if (error()) {
-  <div class="error">{{ error() }}</div>
-  <a class="back-link" routerLink="/social">Voltar à comunidade</a>
-} @else if (user(); as profile) {
-  <div class="page-header">
-    <div>
-      <p class="eyebrow">COMUNIDADE</p>
-      <h1>{{ profile.name }}</h1>
-      <p class="muted">{{ profile.email }}</p>
+<div class="page">
+  <a class="back link" routerLink="/social"><app-icon name="arrow-left" [size]="16" /> Comunidade</a>
+
+  @if (loading()) {
+    <div class="skeleton" style="height: 220px"></div>
+    <div class="grid-2">
+      <div class="skeleton" style="height: 240px"></div>
+      <div class="skeleton" style="height: 240px"></div>
     </div>
-    <a class="secondary-button" routerLink="/social">Voltar</a>
-  </div>
-  <div class="profile-grid">
-    <section class="panel">
-      <h2>
-        Hábitos <span>{{ habits().length }}</span>
-      </h2>
-      @for (habit of habits(); track habit.id) {
-        <article class="item">
-          <strong>{{ habit.name }}</strong>
-          <p>{{ habit.description || 'Sem descrição' }}</p>
-          <small>Criado em {{ habit.created_at | date: 'dd/MM/yyyy' }}</small>
-        </article>
-      } @empty {
-        <p class="empty">{{ profile.name }} ainda não tem hábitos.</p>
-      }
+  } @else if (error() || !user()) {
+    <div class="card empty">
+      <span class="empty__icon"><app-icon name="alert" [size]="26" /></span>
+      <p class="empty__title">{{ error() || 'Perfil não encontrado.' }}</p>
+      <a class="btn" routerLink="/social">Voltar</a>
+    </div>
+  } @else {
+    @let person = user()!;
+    <section class="hero">
+      <div class="hero__cover"></div>
+      <div class="hero__body">
+        <app-avatar class="hero__avatar" [name]="person.name" [size]="96" />
+        <div class="hero__info">
+          <h1>{{ person.name }}</h1>
+          <p>{{ person.email }}</p>
+          @if (followsMe() && !isMe()) {
+            <span class="badge badge--neutral">Segue você</span>
+          }
+        </div>
+        @if (isMe()) {
+          <a class="btn" routerLink="/profile"><app-icon name="pencil" [size]="15" /> Editar perfil</a>
+        } @else {
+          <button
+            class="btn"
+            type="button"
+            [class.btn--primary]="!iFollow()"
+            [disabled]="busy()"
+            (click)="toggleFollow()"
+          >
+            @if (iFollow()) {
+              <app-icon name="user-check" [size]="16" /> Seguindo
+            } @else {
+              <app-icon name="user-plus" [size]="16" /> Seguir
+            }
+          </button>
+        }
+      </div>
+      <dl class="hero__stats">
+        <div><dt>Hábitos</dt><dd>{{ habits().length }}</dd></div>
+        <div><dt>Rotinas</dt><dd>{{ routines().length }}</dd></div>
+        <div><dt>Seguidores</dt><dd>{{ followers().length }}</dd></div>
+        <div><dt>Seguindo</dt><dd>{{ following().length }}</dd></div>
+      </dl>
     </section>
-    <section class="panel">
-      <h2>
-        Rotinas <span>{{ routines().length }}</span>
-      </h2>
-      @for (routine of routines(); track routine.id) {
-        <article class="item">
-          <strong>{{ routine.name }}</strong>
-          <small>Criada em {{ routine.created_at | date: 'dd/MM/yyyy' }}</small>
-        </article>
-      } @empty {
-        <p class="empty">{{ profile.name }} ainda não tem rotinas.</p>
-      }
-    </section>
-  </div>
-}
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">Hábitos</h2>
+            <p class="card__subtitle">O que {{ person.name.split(' ')[0] }} está construindo.</p>
+          </div>
+        </div>
+        @for (habit of habits(); track habit.id) {
+          <div class="item">
+            <span class="item__icon"><app-icon name="target" [size]="18" /></span>
+            <div class="item__text">
+              <strong>{{ habit.name }}</strong>
+              @if (habit.description) {
+                <small>{{ habit.description }}</small>
+              }
+            </div>
+          </div>
+        } @empty {
+          <p class="none">Nenhum hábito compartilhado.</p>
+        }
+      </section>
+
+      <section class="card">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">Rotinas</h2>
+            <p class="card__subtitle">Blocos que fazem parte do dia.</p>
+          </div>
+        </div>
+        @for (routine of routines(); track routine.id) {
+          <div class="item">
+            <span class="item__icon item__icon--sky"><app-icon name="layers" [size]="18" /></span>
+            <div class="item__text"><strong>{{ routine.name }}</strong></div>
+          </div>
+        } @empty {
+          <p class="none">Nenhuma rotina compartilhada.</p>
+        }
+      </section>
+    </div>
+  }
+</div>
