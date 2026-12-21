@@ -1,89 +1,221 @@
-<div class="page-header">
-  <div>
-    <p class="eyebrow">VISÃO GERAL</p>
-    <h1>Bom dia, {{ auth.user()?.name?.split(' ')?.[0] || 'você' }} <span>✦</span></h1>
-    <p class="muted">Um passo de cada vez. Você está no caminho certo.</p>
-  </div>
-  <a class="primary-button compact" routerLink="/habits">+ Novo hábito</a>
-</div>
-@if (loading()) {
-  <div class="loading">Carregando seu progresso...</div>
-} @else if (error()) {
-  <div class="error-box">{{ error() }}</div>
-} @else {
-  <div class="stats-grid">
-    <div class="stat-card">
-      <span class="stat-icon purple">◒</span>
-      <div>
-        <strong>{{ stats()?.completed_habits || 0 }}</strong
-        ><small>hábitos concluídos</small>
-      </div>
-    </div>
-    <div class="stat-card">
-      <span class="stat-icon orange">♨</span>
-      <div>
-        <strong>{{ stats()?.current_habit_streak || 0 }} dias</strong><small>streak atual</small>
-      </div>
-    </div>
-    <div class="stat-card">
-      <span class="stat-icon green">↗</span>
-      <div>
-        <strong>{{ stats()?.longest_habit_streak || 0 }} dias</strong><small>melhor streak</small>
-      </div>
-    </div>
-    <div class="stat-card">
-      <span class="stat-icon blue">◷</span>
-      <div>
-        <strong>{{ stats()?.completed_routines || 0 }}</strong
-        ><small>rotinas concluídas</small>
-      </div>
-    </div>
-  </div>
-  <div class="content-grid">
-    <section class="panel">
-      <div class="panel-heading">
-        <div>
-          <h2>Seus hábitos</h2>
-          <p class="muted">Continue construindo consistência</p>
-        </div>
-        <a routerLink="/habits">Ver todos →</a>
-      </div>
-      @if (!habits().length) {
-        <div class="empty">
-          Você ainda não criou hábitos.<a routerLink="/habits">Criar primeiro hábito</a>
-        </div>
+<div class="page">
+  <header class="page-header">
+    <div class="page-header__text">
+      <span class="eyebrow">{{ today }}</span>
+      <h1 class="display">{{ hello }}, <em>{{ firstName() }}</em></h1>
+      @if (!loading()) {
+        <p class="lead">{{ summary() }}</p>
       }
-      @for (habit of habits().slice(0, 5); track habit.id) {
-        <div class="list-row">
-          <span class="check">✓</span>
-          <div>
-            <strong>{{ habit.name }}</strong
-            ><small>{{ habit.description || 'Sem descrição' }}</small>
+    </div>
+    <a class="btn btn--primary" routerLink="/habits" [queryParams]="{ new: 'habit' }">
+      <app-icon name="plus" [size]="18" /> Novo hábito
+    </a>
+  </header>
+
+  @if (loading()) {
+    <div class="dash-grid">
+      <div class="skeleton" style="height: 420px"></div>
+      <div class="stack">
+        <div class="skeleton" style="height: 200px"></div>
+        <div class="skeleton" style="height: 204px"></div>
+      </div>
+    </div>
+    <div class="skeleton" style="height: 220px"></div>
+  } @else if (error()) {
+    <div class="card empty">
+      <span class="empty__icon"><app-icon name="alert" [size]="26" /></span>
+      <p class="empty__title">{{ error() }}</p>
+      <button class="btn" (click)="loading.set(true); load()">Tentar novamente</button>
+    </div>
+  } @else {
+    <div class="dash-grid">
+      <!-- Today -->
+      <section class="card today">
+        <div class="today__head">
+          <app-progress-ring [value]="progress()" [size]="112" [stroke]="10" label="Progresso de hoje">
+            <strong class="ring-value">{{ doneCount() }}<small>/{{ habits().length }}</small></strong>
+            <span class="ring-label">hoje</span>
+          </app-progress-ring>
+          <div class="today__intro">
+            <h2 class="card__title">Check-in de hoje</h2>
+            <p class="card__subtitle">Toque no círculo para marcar como feito.</p>
+            <ol class="week" aria-label="Últimos 7 dias">
+              @for (day of week(); track day.key) {
+                <li [class.is-today]="day.today" [title]="day.title">
+                  <span class="week__bar"><span [style.height.%]="day.ratio * 100"></span></span>
+                  <span class="week__label">{{ day.label }}</span>
+                </li>
+              }
+            </ol>
           </div>
-          <span class="arrow">›</span>
         </div>
-      }
-    </section>
-    <section class="panel">
-      <div class="panel-heading">
-        <div>
-          <h2>Suas rotinas</h2>
-          <p class="muted">Organize seus hábitos</p>
-        </div>
-        <a routerLink="/habits">Gerenciar →</a>
+
+        @if (!habits().length) {
+          <div class="empty">
+            <span class="empty__icon"><app-icon name="sparkles" [size]="26" /></span>
+            <p class="empty__title">Nenhum hábito ainda</p>
+            <p class="empty__text">
+              Comece pequeno: beber água, ler 10 páginas, caminhar 15 minutos.
+            </p>
+            <a class="btn btn--primary" routerLink="/habits" [queryParams]="{ new: 'habit' }">
+              <app-icon name="plus" [size]="18" /> Criar primeiro hábito
+            </a>
+          </div>
+        } @else {
+          <ul class="checklist">
+            @for (item of habits(); track item.habit.id) {
+              <li class="check-row" [class.is-done]="item.done">
+                <button
+                  class="check"
+                  type="button"
+                  [disabled]="item.done || isBusy(item.habit.id)"
+                  (click)="completeHabit(item.habit)"
+                  [attr.aria-label]="item.done ? item.habit.name + ' concluído' : 'Concluir ' + item.habit.name"
+                >
+                  @if (isBusy(item.habit.id)) {
+                    <app-icon class="spin" name="loader" [size]="16" />
+                  } @else {
+                    <app-icon name="check" [size]="16" [stroke]="3" />
+                  }
+                </button>
+                <div class="check-row__text">
+                  <strong>{{ item.habit.name }}</strong>
+                  @if (item.habit.description) {
+                    <small>{{ item.habit.description }}</small>
+                  }
+                </div>
+                @if (item.streak > 0) {
+                  <span class="badge badge--ember" [title]="item.streak + ' dias seguidos'">
+                    <app-icon name="flame" [size]="13" /> {{ item.streak }}
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <!-- Right column -->
+      <div class="side">
+        <section class="streak-card">
+          <div class="streak-card__top">
+            <span class="streak-card__icon"><app-icon name="flame" [size]="26" /></span>
+            <span class="streak-card__label">Sequência atual</span>
+          </div>
+          <p class="streak-card__value">
+            {{ streak() }}<span>{{ streak() === 1 ? 'dia' : 'dias' }}</span>
+          </p>
+          <p class="streak-card__foot">
+            <app-icon name="trophy" [size]="15" />
+            Recorde: {{ stats()?.longest_habit_streak ?? 0 }}
+            {{ (stats()?.longest_habit_streak ?? 0) === 1 ? 'dia' : 'dias' }}
+          </p>
+        </section>
+
+        <section class="metrics">
+          <div class="metric">
+            <span class="metric__icon metric__icon--brand"><app-icon name="check-circle" [size]="18" /></span>
+            <strong>{{ stats()?.completed_habits ?? 0 }}</strong>
+            <small>check-ins de hábitos</small>
+          </div>
+          <div class="metric">
+            <span class="metric__icon metric__icon--sky"><app-icon name="repeat" [size]="18" /></span>
+            <strong>{{ stats()?.completed_routines ?? 0 }}</strong>
+            <small>rotinas concluídas</small>
+          </div>
+          <div class="metric">
+            <span class="metric__icon metric__icon--plum"><app-icon name="zap" [size]="18" /></span>
+            <strong>{{ stats()?.current_routine_streak ?? 0 }}</strong>
+            <small>dias de rotina seguidos</small>
+          </div>
+          <div class="metric">
+            <span class="metric__icon metric__icon--ember"><app-icon name="target" [size]="18" /></span>
+            <strong>{{ habits().length }}</strong>
+            <small>hábitos ativos</small>
+          </div>
+        </section>
       </div>
+    </div>
+
+    <!-- Heatmap -->
+    <section class="card">
+      <div class="card__header">
+        <div>
+          <h2 class="card__title">Sua constância</h2>
+          <p class="card__subtitle">Cada quadrado é um dia. Quanto mais verde, mais check-ins.</p>
+        </div>
+        <a class="link" routerLink="/history">Ver histórico <app-icon name="chevron-right" [size]="16" /></a>
+      </div>
+      <div class="consistency">
+        <app-heatmap [counts]="heat()" [weeks]="26" />
+        <dl class="insights">
+          <div>
+            <dt>Dias ativos</dt>
+            <dd>{{ insights().active }}<small>/30</small></dd>
+          </div>
+          <div>
+            <dt>Taxa de conclusão</dt>
+            <dd>{{ insights().rate }}<small>%</small></dd>
+            <span class="meter"><span [style.width.%]="insights().rate"></span></span>
+          </div>
+          <div>
+            <dt>Seu melhor dia</dt>
+            <dd class="capitalize">{{ insights().bestDay }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- Routines -->
+    <section class="card">
+      <div class="card__header">
+        <div>
+          <h2 class="card__title">Rotinas</h2>
+          <p class="card__subtitle">Blocos de hábitos que você conclui de uma vez.</p>
+        </div>
+        <a class="link" routerLink="/habits" [queryParams]="{ tab: 'routines' }">
+          Gerenciar <app-icon name="chevron-right" [size]="16" />
+        </a>
+      </div>
+
       @if (!routines().length) {
-        <div class="empty">Nenhuma rotina criada ainda.</div>
-      }
-      @for (routine of routines(); track routine.id) {
-        <div class="list-row">
-          <span class="routine-icon">▦</span>
-          <div>
-            <strong>{{ routine.name }}</strong
-            ><small>Criada em {{ routine.created_at | date: 'dd/MM/yyyy' }}</small>
-          </div>
+        <div class="routine-empty">
+          <app-icon name="layers" [size]="20" />
+          <span>Agrupe hábitos em uma rotina, como "Manhã" ou "Antes de dormir".</span>
+          <a class="btn btn--sm btn--soft" routerLink="/habits" [queryParams]="{ tab: 'routines', new: 'routine' }">
+            Criar rotina
+          </a>
+        </div>
+      } @else {
+        <div class="routine-grid">
+          @for (item of routines(); track item.routine.id) {
+            <article class="routine" [class.is-done]="item.done">
+              <span class="routine__icon"><app-icon name="layers" [size]="20" /></span>
+              <div class="routine__text">
+                <strong>{{ item.routine.name }}</strong>
+                <small>
+                  {{ item.size }} {{ item.size === 1 ? 'hábito' : 'hábitos' }}
+                  @if (item.streak > 0) {
+                    · <app-icon name="flame" [size]="12" /> {{ item.streak }}
+                  }
+                </small>
+              </div>
+              @if (item.done) {
+                <span class="badge badge--brand"><app-icon name="check" [size]="13" [stroke]="3" /> Feita</span>
+              } @else {
+                <button
+                  class="btn btn--sm btn--soft"
+                  type="button"
+                  [disabled]="isBusy(item.routine.id)"
+                  (click)="completeRoutine(item.routine)"
+                >
+                  Concluir
+                </button>
+              }
+            </article>
+          }
         </div>
       }
     </section>
-  </div>
-}
+  }
+</div>

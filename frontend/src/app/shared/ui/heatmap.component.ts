@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  input,
+  viewChild,
+} from '@angular/core';
 import { addDays, dayKey, startOfDay } from '../utils/date';
 
 interface Cell {
@@ -17,7 +25,7 @@ const fmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
   selector: 'app-heatmap',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="heatmap" [style.--weeks]="weeks()">
+    <div class="heatmap" #scroller [style.--weeks]="weeks()">
       <div class="months" aria-hidden="true">
         @for (month of monthLabels(); track $index) {
           <span [style.grid-column]="month.column">{{ month.label }}</span>
@@ -155,6 +163,17 @@ export class HeatmapComponent {
   readonly counts = input<Record<string, number>>({});
   readonly weeks = input(20);
 
+  private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+
+  constructor() {
+    // Keep the most recent weeks in view when the grid is wider than its box.
+    afterRenderEffect(() => {
+      this.grid();
+      const el = this.scroller()?.nativeElement;
+      if (el) el.scrollLeft = el.scrollWidth;
+    });
+  }
+
   readonly grid = computed<Cell[][]>(() => {
     const counts = this.counts();
     const max = Math.max(1, ...Object.values(counts));
@@ -187,7 +206,11 @@ export class HeatmapComponent {
     this.grid().forEach((week, index) => {
       const month = Number(week[0].key.slice(5, 7)) - 1;
       if (month !== last) {
-        if (index < this.weeks() - 2) labels.push({ label: MONTHS[month], column: index + 1 });
+        const prev = labels[labels.length - 1];
+        const label = { label: MONTHS[month], column: index + 1 };
+        // A partial month squeezed against the next one: keep only the newer label.
+        if (prev && index + 1 - prev.column < 3) labels[labels.length - 1] = label;
+        else if (index < this.weeks() - 2) labels.push(label);
         last = month;
       }
     });

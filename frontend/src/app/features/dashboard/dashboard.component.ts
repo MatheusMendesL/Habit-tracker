@@ -1,242 +1,247 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { Habit, Routine, Stats } from '../../core/models/models';
+import { Activity, ActivityService } from '../../core/services/activity.service';
 import { AuthService } from '../../core/services/auth.service';
 import { HabitService } from '../../core/services/habit.service';
 import { RoutineService } from '../../core/services/routine.service';
 import { StatsService } from '../../core/services/stats.service';
-import { Habit, Routine, Stats } from '../../core/models/models';
+import { HeatmapComponent } from '../../shared/ui/heatmap.component';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { ProgressRingComponent } from '../../shared/ui/progress-ring.component';
+import { ToastService } from '../../shared/ui/toast.service';
+import { currentStreak, dayKey, greeting, lastNDays, longDate, todayKey } from '../../shared/utils/date';
+
+const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'narrow' });
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, IconComponent, ProgressRingComponent, HeatmapComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.component.html',
-  styles: [
-    `
-      .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: end;
-        margin-bottom: 32px;
-      }
-      .eyebrow {
-        color: #635bff;
-        font-size: 11px;
-        letter-spacing: 1.5px;
-        font-weight: 800;
-      }
-      .page-header h1 {
-        font-size: 30px;
-        color: #152238;
-        margin: 10px 0;
-      }
-      .page-header h1 span {
-        color: #f5ae45;
-      }
-      .muted {
-        color: #8993a5;
-        font-size: 13px;
-      }
-      .primary-button {
-        background: #635bff;
-        color: #fff;
-        text-decoration: none;
-        border: 0;
-        border-radius: 9px;
-        padding: 13px 18px;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .compact {
-        font-size: 13px;
-      }
-      .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 16px;
-        margin-bottom: 24px;
-      }
-      .stat-card {
-        background: #fff;
-        border: 1px solid #e8ebf1;
-        border-radius: 14px;
-        padding: 20px;
-        display: flex;
-        gap: 14px;
-        align-items: center;
-      }
-      .stat-icon {
-        display: grid;
-        place-items: center;
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
-        font-size: 20px;
-      }
-      .purple {
-        background: #efeeff;
-        color: #635bff;
-      }
-      .orange {
-        background: #fff2df;
-        color: #eb9b31;
-      }
-      .green {
-        background: #e5f8ee;
-        color: #2bb673;
-      }
-      .blue {
-        background: #e7f2ff;
-        color: #3988e5;
-      }
-      .stat-card strong {
-        display: block;
-        color: #152238;
-        font-size: 21px;
-      }
-      .stat-card small,
-      .list-row small {
-        color: #99a1b0;
-        font-size: 11px;
-      }
-      .content-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 20px;
-      }
-      .panel {
-        background: #fff;
-        border: 1px solid #e8ebf1;
-        border-radius: 14px;
-        padding: 22px;
-      }
-      .panel-heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: start;
-        margin-bottom: 17px;
-      }
-      .panel h2 {
-        color: #152238;
-        font-size: 16px;
-        margin: 0 0 5px;
-      }
-      .panel-heading a {
-        color: #635bff;
-        text-decoration: none;
-        font-size: 12px;
-        font-weight: 700;
-      }
-      .list-row {
-        display: flex;
-        align-items: center;
-        gap: 13px;
-        border-top: 1px solid #f0f2f6;
-        padding: 14px 0;
-      }
-      .list-row > div {
-        flex: 1;
-      }
-      .list-row strong {
-        display: block;
-        color: #344054;
-        font-size: 13px;
-      }
-      .check {
-        width: 26px;
-        height: 26px;
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        background: #e7f8ef;
-        color: #29b574;
-        font-weight: 800;
-      }
-      .routine-icon {
-        color: #635bff;
-        font-size: 22px;
-      }
-      .arrow {
-        color: #aab1bf;
-      }
-      .empty {
-        padding: 25px 0;
-        color: #9aa3b0;
-        font-size: 13px;
-        text-align: center;
-      }
-      .empty a {
-        display: block;
-        color: #635bff;
-        margin-top: 8px;
-        font-weight: 700;
-        text-decoration: none;
-      }
-      .loading {
-        padding: 70px;
-        text-align: center;
-        color: #8b95a6;
-      }
-      .error-box {
-        background: #fff0f0;
-        color: #c53d4a;
-        padding: 14px;
-        border-radius: 8px;
-      }
-      @media (max-width: 900px) {
-        .stats-grid {
-          grid-template-columns: repeat(2, 1fr);
-        }
-      }
-      @media (max-width: 650px) {
-        .page-header {
-          align-items: start;
-          gap: 15px;
-          flex-direction: column;
-        }
-        .content-grid {
-          grid-template-columns: 1fr;
-        }
-        .stats-grid {
-          gap: 10px;
-        }
-        .stat-card {
-          padding: 14px;
-        }
-        .stat-card strong {
-          font-size: 17px;
-        }
-      }
-    `,
-  ],
+  styleUrl: './dashboard.component.css',
 })
 export class DashboardComponent implements OnInit {
   readonly auth = inject(AuthService);
+  private readonly activityService = inject(ActivityService);
   private readonly habitService = inject(HabitService);
   private readonly routineService = inject(RoutineService);
   private readonly statsService = inject(StatsService);
+  private readonly toast = inject(ToastService);
+
   readonly loading = signal(true);
   readonly error = signal('');
-  readonly habits = signal<Habit[]>([]);
-  readonly routines = signal<Routine[]>([]);
+  readonly activity = signal<Activity | null>(null);
   readonly stats = signal<Stats | null>(null);
+  readonly routineSizes = signal<Record<string, number>>({});
+  readonly busy = signal<Set<string>>(new Set());
+
+  readonly today = longDate();
+  readonly hello = greeting();
+  readonly firstName = computed(() => this.auth.user()?.name?.split(' ')[0] || 'você');
+
+  readonly habits = computed(() => {
+    const activity = this.activity();
+    if (!activity) return [];
+    const today = todayKey();
+    return activity.habits.map((habit) => {
+      const days = activity.habitDays[habit.id] ?? new Set<string>();
+      return { habit, done: days.has(today), streak: currentStreak(days) };
+    });
+  });
+
+  readonly routines = computed(() => {
+    const activity = this.activity();
+    if (!activity) return [];
+    const today = todayKey();
+    return activity.routines.map((routine) => {
+      const days = activity.routineDays[routine.id] ?? new Set<string>();
+      return {
+        routine,
+        done: days.has(today),
+        streak: currentStreak(days),
+        size: this.routineSizes()[routine.id] ?? 0,
+      };
+    });
+  });
+
+  readonly doneCount = computed(() => this.habits().filter((h) => h.done).length);
+  readonly progress = computed(() =>
+    this.habits().length ? this.doneCount() / this.habits().length : 0,
+  );
+
+  readonly heat = computed(() => {
+    const activity = this.activity();
+    return activity ? ActivityService.countByDay(activity.checkIns) : {};
+  });
+
+  /** Last 7 days, share of habits completed on each. */
+  readonly week = computed(() => {
+    const activity = this.activity();
+    const total = activity?.habits.length ?? 0;
+    return lastNDays(7).map((date) => {
+      const key = dayKey(date);
+      const done = activity
+        ? activity.habits.filter((h) => activity.habitDays[h.id]?.has(key)).length
+        : 0;
+      return {
+        key,
+        label: weekday.format(date).toUpperCase(),
+        ratio: total ? done / total : 0,
+        title: `${done} de ${total} hábitos`,
+        today: key === todayKey(),
+      };
+    });
+  });
+
+  /** Quick reads on the last 30 days. */
+  readonly insights = computed(() => {
+    const activity = this.activity();
+    const heat = this.heat();
+    const days = lastNDays(30).map(dayKey);
+    const active = days.filter((key) => (heat[key] ?? 0) > 0).length;
+    const habitCount = activity?.habits.length ?? 0;
+    const habitCheckIns = days.reduce(
+      (sum, key) =>
+        sum + (activity?.habits.filter((h) => activity.habitDays[h.id]?.has(key)).length ?? 0),
+      0,
+    );
+    const rate = habitCount ? Math.round((habitCheckIns / (habitCount * 30)) * 100) : 0;
+
+    const byWeekday = Array(7).fill(0) as number[];
+    for (const [key, count] of Object.entries(heat)) {
+      const [y, m, d] = key.split('-').map(Number);
+      byWeekday[new Date(y, m - 1, d).getDay()] += count;
+    }
+    const best = byWeekday.indexOf(Math.max(...byWeekday));
+    const bestDay = Object.keys(heat).length
+      ? new Intl.DateTimeFormat('pt-BR', { weekday: 'long' }).format(new Date(2024, 0, 7 + best))
+      : '—';
+    return { active, rate, bestDay };
+  });
+
+  readonly streak = computed(() => {
+    const fromStats = this.stats()?.current_habit_streak ?? 0;
+    const activity = this.activity();
+    const local = activity ? currentStreak(Object.keys(this.heat())) : 0;
+    return Math.max(fromStats, local);
+  });
+
+  readonly summary = computed(() => {
+    const total = this.habits().length;
+    const done = this.doneCount();
+    if (!total) return 'Comece criando seu primeiro hábito — o resto vem com o tempo.';
+    if (done === total) return 'Tudo feito hoje. Aproveite o resto do dia!';
+    if (done === 0) return `Você tem ${total} ${total === 1 ? 'hábito' : 'hábitos'} para hoje. Bora começar?`;
+    return `${done} de ${total} concluídos. Falta${total - done === 1 ? '' : 'm'} só ${total - done}.`;
+  });
+
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.error.set('');
     forkJoin({
-      habits: this.habitService.list(),
-      routines: this.routineService.list(),
-      stats: this.statsService.get().pipe(catchError(() => of({ stats: null }))),
+      activity: this.activityService.load(),
+      stats: this.statsService.get().pipe(
+        map((r) => r.stats),
+        catchError(() => of(null)),
+      ),
     }).subscribe({
-      next: (data) => {
-        this.habits.set(data.habits.habits || []);
-        this.routines.set(data.routines.routines || []);
-        this.stats.set(data.stats.stats);
+      next: ({ activity, stats }) => {
+        this.activity.set(activity);
+        this.stats.set(stats);
         this.loading.set(false);
+        this.loadRoutineSizes(activity.routines);
       },
       error: () => {
-        this.error.set('Não foi possível carregar o dashboard.');
+        this.error.set('Não foi possível carregar seu painel.');
         this.loading.set(false);
       },
     });
+  }
+
+  completeHabit(habit: Habit): void {
+    if (this.isBusy(habit.id)) return;
+    this.setBusy(habit.id, true);
+    this.habitService.complete(habit.id, new Date().toISOString()).subscribe({
+      next: () => {
+        this.markDone('habit', habit.id, habit.name);
+        this.setBusy(habit.id, false);
+        this.refreshStats();
+        const remaining = this.habits().length - this.doneCount();
+        this.toast.success(
+          remaining === 0 ? 'Dia completo! Todos os hábitos feitos.' : `"${habit.name}" concluído.`,
+        );
+      },
+      error: () => {
+        this.setBusy(habit.id, false);
+        this.toast.error('Não foi possível registrar a conclusão.');
+      },
+    });
+  }
+
+  completeRoutine(routine: Routine): void {
+    if (this.isBusy(routine.id)) return;
+    this.setBusy(routine.id, true);
+    this.routineService.complete(routine.id, new Date().toISOString()).subscribe({
+      next: () => {
+        this.markDone('routine', routine.id, routine.name);
+        this.setBusy(routine.id, false);
+        this.refreshStats();
+        this.toast.success(`Rotina "${routine.name}" concluída.`);
+      },
+      error: () => {
+        this.setBusy(routine.id, false);
+        this.toast.error('Não foi possível concluir a rotina.');
+      },
+    });
+  }
+
+  isBusy(id: string): boolean {
+    return this.busy().has(id);
+  }
+
+  private markDone(kind: 'habit' | 'routine', id: string, name: string): void {
+    const now = new Date().toISOString();
+    const key = todayKey();
+    this.activity.update((activity) => {
+      if (!activity) return activity;
+      const bucket = kind === 'habit' ? activity.habitDays : activity.routineDays;
+      const days = new Set(bucket[id] ?? []);
+      days.add(key);
+      return {
+        ...activity,
+        [kind === 'habit' ? 'habitDays' : 'routineDays']: { ...bucket, [id]: days },
+        checkIns: [{ id: `${kind}-${id}-${now}`, kind, refId: id, name, date: now }, ...activity.checkIns],
+      };
+    });
+  }
+
+  private setBusy(id: string, value: boolean): void {
+    this.busy.update((set) => {
+      const next = new Set(set);
+      if (value) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  private refreshStats(): void {
+    this.statsService.get().subscribe({ next: ({ stats }) => this.stats.set(stats), error: () => {} });
+  }
+
+  private loadRoutineSizes(routines: Routine[]): void {
+    if (!routines.length) return;
+    forkJoin(
+      routines.map((routine) =>
+        this.routineService.habits(routine.id).pipe(
+          map((r) => [routine.id, (r.habits || []).length] as const),
+          catchError(() => of([routine.id, 0] as const)),
+        ),
+      ),
+    ).subscribe((entries) => this.routineSizes.set(Object.fromEntries(entries)));
   }
 }
