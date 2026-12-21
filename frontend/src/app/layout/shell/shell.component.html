@@ -15,6 +15,16 @@
     </nav>
 
     <div class="sidebar__footer">
+      @if (pwa.canInstall()) {
+        <button class="install-card" type="button" (click)="install()">
+          <span class="install-card__icon"><app-icon name="download" [size]="18" /></span>
+          <span class="install-card__text">
+            <strong>Instalar o app</strong>
+            <small>Abra direto da área de trabalho</small>
+          </span>
+        </button>
+      }
+
       <button class="theme-toggle" type="button" (click)="theme.toggle()">
         <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="17" />
         <span>{{ theme.theme() === 'dark' ? 'Modo claro' : 'Modo escuro' }}</span>
@@ -36,6 +46,16 @@
   <header class="topbar">
     <a routerLink="/dashboard" aria-label="Habitflow — início"><app-logo /></a>
     <div class="row">
+      @if (pwa.canInstall()) {
+        <button
+          class="icon-btn install-btn"
+          type="button"
+          (click)="install()"
+          aria-label="Instalar o app"
+        >
+          <app-icon name="download" [size]="19" />
+        </button>
+      }
       <button
         class="icon-btn"
         type="button"

@@ -219,6 +219,50 @@
   font-weight: 650;
 }
 
+.app-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.app-row__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.app-row__text {
+  flex: 1;
+  min-width: 200px;
+  display: grid;
+  gap: 2px;
+}
+
+.app-row__text small {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.ios-steps {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.ios-steps app-icon {
+  display: inline-flex;
+  vertical-align: -2px;
+}
+
 .session {
   display: flex;
   align-items: center;

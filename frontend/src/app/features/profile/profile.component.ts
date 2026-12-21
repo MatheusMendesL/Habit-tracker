@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { Stats, User } from '../../core/models/models';
 import { AuthService } from '../../core/services/auth.service';
+import { PwaService } from '../../core/services/pwa.service';
 import { SocialService } from '../../core/services/social.service';
 import { StatsService } from '../../core/services/stats.service';
 import { ThemeService } from '../../core/services/theme.service';
@@ -27,6 +28,7 @@ export class ProfileComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   readonly theme = inject(ThemeService);
+  readonly pwa = inject(PwaService);
 
   readonly user = signal<User | null>(this.auth.user());
   readonly stats = signal<Stats | null>(null);
@@ -104,6 +106,10 @@ export class ProfileComponent implements OnInit {
   discard(): void {
     const user = this.user();
     if (user) this.form.reset({ name: user.name, email: user.email });
+  }
+
+  async install(): Promise<void> {
+    if (await this.pwa.install()) this.toast.success('Habitflow instalado.');
   }
 
   logout(): void {

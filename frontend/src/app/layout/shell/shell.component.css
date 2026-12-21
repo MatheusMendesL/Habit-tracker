@@ -80,6 +80,54 @@
   margin-top: auto;
 }
 
+.install-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--border));
+  border-radius: var(--radius-lg);
+  background: var(--brand-softer);
+  color: var(--text);
+  text-align: left;
+  transition:
+    border-color 0.15s var(--ease),
+    background-color 0.15s var(--ease);
+}
+
+.install-card:hover {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.install-card__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+}
+
+:root[data-theme='dark'] .install-card__icon {
+  color: #0b1f15;
+}
+
+.install-card__text {
+  display: grid;
+}
+
+.install-card__text strong {
+  font-size: var(--fs-sm);
+}
+
+.install-card__text small {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
 .theme-toggle {
   display: flex;
   align-items: center;
@@ -184,6 +232,10 @@
   .topbar a {
     color: var(--text);
     text-decoration: none;
+  }
+
+  .install-btn {
+    color: var(--brand);
   }
 
   .tabbar {

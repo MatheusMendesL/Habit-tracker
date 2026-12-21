@@ -275,6 +275,7 @@ O app web (**Habitflow**) é uma SPA em Angular 21 que conversa apenas com o API
 * **Histórico**: totais, dias ativos, maior sequência, heatmap e linha do tempo dia a dia com filtro por hábitos ou rotinas
 * **Comunidade**: busca enquanto digita, seguir e deixar de seguir, abas de seguindo/seguidores e perfis públicos com hábitos e rotinas compartilhados
 * **Perfil**: editar nome e e-mail, conquistas vindas do Stats Service, seletor de tema claro/escuro e sair
+* **PWA instalável**: instalação no computador e no Android (passo a passo de Adicionar à Tela de Início no iOS), abre offline pelo cache do service worker e avisa sobre novas versões com um botão *Atualizar*. Respostas da API nunca vão para o cache, então os check-ins sempre chegam ao servidor. O service worker só existe no build de produção (`npm run build`, Docker `prod`).
 * Temas claro e escuro (segue o sistema na primeira visita), layout responsivo com barra de abas inferior no celular, toasts, carregamento com skeleton, e rótulos e foco acessíveis
 
 ## Design system

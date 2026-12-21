@@ -155,6 +155,58 @@
         </div>
       </section>
 
+      <section class="card">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">Aplicativo</h2>
+            <p class="card__subtitle">
+              Instale o Habitflow para abrir com um toque, em tela cheia.
+            </p>
+          </div>
+        </div>
+        <div class="app-row">
+          <span class="app-row__icon"><app-icon name="smartphone" [size]="22" /></span>
+          @if (pwa.installed()) {
+            <div class="app-row__text">
+              <strong>Você está usando o app instalado</strong>
+              <small>Atualizações chegam sozinhas: avisamos quando houver uma nova versão.</small>
+            </div>
+            <span class="badge badge--brand"
+              ><app-icon name="check" [size]="13" [stroke]="3" /> Instalado</span
+            >
+          } @else if (pwa.canInstall()) {
+            <div class="app-row__text">
+              <strong>Instale no seu dispositivo</strong>
+              <small>Funciona no computador e no celular, sem loja de aplicativos.</small>
+            </div>
+            <button class="btn btn--primary btn--sm" type="button" (click)="install()">
+              <app-icon name="download" [size]="15" /> Instalar
+            </button>
+          } @else if (pwa.isIos) {
+            <div class="app-row__text">
+              <strong>No iPhone ou iPad</strong>
+              <ol class="ios-steps">
+                <li>
+                  Toque em <app-icon name="share" [size]="14" /> <b>Compartilhar</b> no Safari
+                </li>
+                <li>
+                  Escolha <app-icon name="plus-square" [size]="14" />
+                  <b>Adicionar à Tela de Início</b>
+                </li>
+              </ol>
+            </div>
+          } @else {
+            <div class="app-row__text">
+              <strong>Instale pelo navegador</strong>
+              <small>
+                No Chrome ou Edge, use o ícone de instalar na barra de endereço ou o menu “Instalar
+                Habitflow”.
+              </small>
+            </div>
+          }
+        </div>
+      </section>
+
       <section class="card session">
         <div>
           <h2 class="card__title">Sessão</h2>

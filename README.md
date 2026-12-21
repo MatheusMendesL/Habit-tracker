@@ -276,6 +276,7 @@ The web app (**Habitflow**) is an Angular 21 single-page app that talks only to 
 * **History**: totals, active days, best run, a heatmap, and a day-by-day timeline filtered by habits or routines
 * **Community**: search as you type, follow and unfollow, following/followers tabs, and public profiles with shared habits and routines
 * **Profile**: edit name and e-mail, achievements from the Stats Service, light/dark theme picker, and sign out
+* **Installable PWA**: install prompt on desktop and Android (Add to Home Screen steps on iOS), opens offline from the service worker cache, and offers new versions with an in-app *Update* button. API responses are never cached, so check-ins always hit the server. The service worker ships only in production builds (`npm run build`, Docker `prod`).
 * Light and dark themes (follows the system on first visit), responsive layout with a bottom tab bar on mobile, toasts, skeleton loading, and accessible labels and focus states
 
 ## Design system
