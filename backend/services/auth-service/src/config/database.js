@@ -4,7 +4,7 @@ const connectionString = process.env.DATABASE_URL;
 
 const pool = new Pool({
     connectionString: connectionString,
-    ssl: {
+    ssl: process.env.DATABASE_SSL === "false" ? false : {
         rejectUnauthorized: false
     }
 });

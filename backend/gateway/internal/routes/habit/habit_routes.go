@@ -12,6 +12,7 @@ func HabitRoutes(r chi.Router, h *habitHandler.HabitHandler) {
 		r.Use(middlewares.RequireAuth)
 		r.Post("/", h.CreateHabit)
 		r.Get("/", h.ListHabitsByUser)
+		r.Get("/shared/user/{id}", h.ListSharedHabitsByUser)
 		r.Get("/shared/{id}", h.GetSharedHabitByID)
 		r.Get("/shared/routine/{id}", h.ListSharedHabitsByRoutine)
 		r.Get("/{id}", h.GetHabitByID)

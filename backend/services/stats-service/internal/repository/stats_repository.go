@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"math"
 	"stats-service/db"
 	AppErr "stats-service/internal/errors"
 	"time"
@@ -20,7 +22,7 @@ func NewStatsRepository(q *db.Queries) *StatsRepository {
 }
 
 func (r *StatsRepository) CreateUserStats(ctx context.Context, userID uuid.UUID) (db.UserStats, error) {
-	userStats, err := r.q.CreateUserStats(ctx, userID)
+	userStats, err := r.q.EnsureUserStats(ctx, userID)
 
 	if err != nil {
 		return db.UserStats{}, err
@@ -40,6 +42,42 @@ func (r *StatsRepository) GetUserStats(ctx context.Context, userID uuid.UUID) (d
 	}
 
 	return userStats, nil
+}
+
+func (r *StatsRepository) RefreshUserStats(ctx context.Context, userID uuid.UUID) error {
+	completedHabits, err := r.q.CountCompletedHabitsByUser(ctx, userID)
+	if err != nil {
+		return err
+	}
+	completedRoutines, err := r.q.CountCompletedRoutinesByUser(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if completedHabits > math.MaxInt32 || completedRoutines > math.MaxInt32 {
+		return fmt.Errorf("completion count exceeds stats storage capacity")
+	}
+
+	habitDays, err := r.q.ListHabitCompletionDaysByUser(ctx, userID)
+	if err != nil {
+		return err
+	}
+	routineDays, err := r.q.ListRoutineCompletionDaysByUser(ctx, userID)
+	if err != nil {
+		return err
+	}
+	now := time.Now().UTC()
+	currentHabitStreak, longestHabitStreak := calculateStreak(habitDays, now)
+	currentRoutineStreak, longestRoutineStreak := calculateStreak(routineDays, now)
+
+	return r.q.RefreshUserStats(ctx, db.RefreshUserStatsParams{
+		UserID:               userID,
+		CompletedHabits:      int32(completedHabits),
+		CompletedRoutines:    int32(completedRoutines),
+		CurrentHabitStreak:   currentHabitStreak,
+		LongestHabitStreak:   longestHabitStreak,
+		CurrentRoutineStreak: currentRoutineStreak,
+		LongestRoutineStreak: longestRoutineStreak,
+	})
 }
 
 func (r *StatsRepository) DeleteUserStats(ctx context.Context, userID uuid.UUID) error {

@@ -107,6 +107,17 @@ func (h *RoutineHandler) ListRoutinesByUser(w http.ResponseWriter, r *http.Reque
 	helper.Response(helper.Response_struct{Data: response}, w, http.StatusOK, "routines found", info, time.Since(start).Milliseconds())
 }
 
+func (h *RoutineHandler) ListSharedRoutinesByUser(w http.ResponseWriter, r *http.Request) {
+	start := time.Now()
+	info := map[string]string{"method": r.Method, "url": r.URL.String()}
+	response, err := h.client.ListRoutinesByUser(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		writeHabitError(w, start, info, err)
+		return
+	}
+	helper.Response(helper.Response_struct{Data: response}, w, http.StatusOK, "routines found", info, time.Since(start).Milliseconds())
+}
+
 func (h *RoutineHandler) AddHabitToRoutine(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 	info := map[string]string{"method": r.Method, "url": r.URL.String()}

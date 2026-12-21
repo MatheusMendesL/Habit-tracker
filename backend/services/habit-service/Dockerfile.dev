@@ -4,8 +4,9 @@ WORKDIR /app
 
 COPY . .
 
-WORKDIR /app/services/habit-service
+WORKDIR /app/backend/services/habit-service
 
+RUN go mod download
 RUN go install github.com/air-verse/air@latest
 
 EXPOSE 8082/tcp

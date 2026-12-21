@@ -4,3 +4,7 @@
 **/*.csr
 **/*.srl
 **/*.cnf
+**/node_modules/
+**/dist/
+**/.idea/
+**/.air/

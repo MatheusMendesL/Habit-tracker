@@ -16,3 +16,5 @@ backend/services/**/.env
 **/.air/
 **/.dist/
 **/node_modules/
+# air build output
+backend/services/**/tmp/

@@ -139,6 +139,17 @@ func (h *HabitHandler) ListHabitsByUser(w http.ResponseWriter, r *http.Request) 
 	helper.Response(helper.Response_struct{Data: response}, w, http.StatusOK, "habits found", info, time.Since(start).Milliseconds())
 }
 
+func (h *HabitHandler) ListSharedHabitsByUser(w http.ResponseWriter, r *http.Request) {
+	start := time.Now()
+	info := map[string]string{"method": r.Method, "url": r.URL.String()}
+	response, err := h.client.ListHabitsByUser(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		writeHabitError(w, start, info, err)
+		return
+	}
+	helper.Response(helper.Response_struct{Data: response}, w, http.StatusOK, "habits found", info, time.Since(start).Milliseconds())
+}
+
 func (h *HabitHandler) ListSharedHabitsByRoutine(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 	info := map[string]string{"method": r.Method, "url": r.URL.String()}

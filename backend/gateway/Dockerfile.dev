@@ -1,1 +1,13 @@
-FROM golang:1.25
+FROM golang:1.26
+
+WORKDIR /app
+
+COPY . .
+
+WORKDIR /app/backend/gateway
+
+RUN go mod download
+
+EXPOSE 8084/tcp
+
+CMD ["go", "run", "./cmd"]

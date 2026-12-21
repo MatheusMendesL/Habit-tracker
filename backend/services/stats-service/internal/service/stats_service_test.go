@@ -91,6 +91,31 @@ func (m *mockStatsRoutineServiceClient) GetRoutineByID(_ context.Context, req *p
 	return &pbHabit.GetRoutineByIDResponse{Routine: &pbHabit.Routine{Id: req.RoutineId, UserId: m.ownerID}}, nil
 }
 
+func expectUserStats(mock sqlmock.Sqlmock, userID uuid.UUID, stats db.UserStats) {
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT user_id, completed_habits, completed_routines, current_habit_streak, longest_habit_streak, current_routine_streak, longest_routine_streak, created_at, updated_at FROM user_stats WHERE user_id = $1")).
+		WithArgs(userID).
+		WillReturnRows(sqlmock.NewRows([]string{"user_id", "completed_habits", "completed_routines", "current_habit_streak", "longest_habit_streak", "current_routine_streak", "longest_routine_streak", "created_at", "updated_at"}).
+			AddRow(stats.UserID, stats.CompletedHabits, stats.CompletedRoutines, stats.CurrentHabitStreak, stats.LongestHabitStreak, stats.CurrentRoutineStreak, stats.LongestRoutineStreak, stats.CreatedAt, stats.UpdatedAt))
+}
+
+func expectStatsRefresh(mock sqlmock.Sqlmock, userID uuid.UUID, habitCount, routineCount int64) {
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT COUNT(*)\nFROM habit_logs hl\nJOIN habits h ON h.id = hl.habit_id\nWHERE h.user_id = $1")).
+		WithArgs(userID).
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(habitCount))
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT COUNT(*)\nFROM routine_logs rl\nJOIN routines r ON r.id = rl.routine_id\nWHERE r.user_id = $1")).
+		WithArgs(userID).
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(routineCount))
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT DISTINCT hl.completed_at::date AS completion_day\nFROM habit_logs hl\nJOIN habits h ON h.id = hl.habit_id\nWHERE h.user_id = $1\nORDER BY completion_day")).
+		WithArgs(userID).
+		WillReturnRows(sqlmock.NewRows([]string{"completion_day"}))
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT DISTINCT rl.completed_at::date AS completion_day\nFROM routine_logs rl\nJOIN routines r ON r.id = rl.routine_id\nWHERE r.user_id = $1\nORDER BY completion_day")).
+		WithArgs(userID).
+		WillReturnRows(sqlmock.NewRows([]string{"completion_day"}))
+	mock.ExpectExec(regexp.QuoteMeta("UPDATE user_stats\nSET completed_habits = $1,\n    completed_routines = $2,\n    current_habit_streak = $3,\n    longest_habit_streak = $4,\n    current_routine_streak = $5,\n    longest_routine_streak = $6,\n    updated_at = NOW()\nWHERE user_id = $7")).
+		WithArgs(int32(habitCount), int32(routineCount), int32(0), int32(0), int32(0), int32(0), userID).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+}
+
 func TestStatsService_CreateUserStats(t *testing.T) {
 	mockDB, mock, err := sqlmock.New()
 	if err != nil {
@@ -102,7 +127,7 @@ func TestStatsService_CreateUserStats(t *testing.T) {
 	createdAt := time.Now().UTC().Truncate(time.Microsecond)
 	updatedAt := createdAt.Add(time.Minute)
 
-	mock.ExpectQuery(regexp.QuoteMeta("INSERT INTO user_stats(user_id) VALUES ($1) RETURNING user_id, completed_habits, completed_routines, current_habit_streak, longest_habit_streak, current_routine_streak, longest_routine_streak, created_at, updated_at")).
+	mock.ExpectQuery(regexp.QuoteMeta("INSERT INTO user_stats(user_id) VALUES ($1) ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id RETURNING user_id, completed_habits, completed_routines, current_habit_streak, longest_habit_streak, current_routine_streak, longest_routine_streak, created_at, updated_at")).
 		WithArgs(userID).
 		WillReturnRows(
 			sqlmock.NewRows([]string{"user_id", "completed_habits", "completed_routines", "current_habit_streak", "longest_habit_streak", "current_routine_streak", "longest_routine_streak", "created_at", "updated_at"}).
@@ -154,7 +179,7 @@ func TestStatsService_CreateUserStats_DatabaseError(t *testing.T) {
 
 	userID := uuid.New()
 	expectedErr := errors.New("database failure")
-	mock.ExpectQuery(regexp.QuoteMeta("INSERT INTO user_stats(user_id) VALUES ($1) RETURNING user_id, completed_habits, completed_routines, current_habit_streak, longest_habit_streak, current_routine_streak, longest_routine_streak, created_at, updated_at")).
+	mock.ExpectQuery(regexp.QuoteMeta("INSERT INTO user_stats(user_id) VALUES ($1) ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id RETURNING user_id, completed_habits, completed_routines, current_habit_streak, longest_habit_streak, current_routine_streak, longest_routine_streak, created_at, updated_at")).
 		WithArgs(userID).
 		WillReturnError(expectedErr)
 
@@ -185,12 +210,11 @@ func TestStatsService_GetUserStats(t *testing.T) {
 	createdAt := time.Now().UTC().Truncate(time.Microsecond)
 	updatedAt := createdAt.Add(time.Minute)
 
-	mock.ExpectQuery(regexp.QuoteMeta("SELECT user_id, completed_habits, completed_routines, current_habit_streak, longest_habit_streak, current_routine_streak, longest_routine_streak, created_at, updated_at FROM user_stats WHERE user_id = $1")).
-		WithArgs(userID).
-		WillReturnRows(
-			sqlmock.NewRows([]string{"user_id", "completed_habits", "completed_routines", "current_habit_streak", "longest_habit_streak", "current_routine_streak", "longest_routine_streak", "created_at", "updated_at"}).
-				AddRow(userID, 12, 7, 4, 8, 3, 9, createdAt, updatedAt),
-		)
+	expectUserStats(mock, userID, db.UserStats{UserID: userID, CreatedAt: createdAt, UpdatedAt: updatedAt})
+	expectStatsRefresh(mock, userID, 12, 7)
+	expectUserStats(mock, userID, db.UserStats{
+		UserID: userID, CompletedHabits: 12, CompletedRoutines: 7, CreatedAt: createdAt, UpdatedAt: updatedAt,
+	})
 
 	queries := db.New(mockDB)
 	repo := repository.NewStatsRepository(queries)
@@ -263,17 +287,24 @@ func TestStatsService_GetUserStats_StatsNotFound(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta("SELECT user_id, completed_habits, completed_routines, current_habit_streak, longest_habit_streak, current_routine_streak, longest_routine_streak, created_at, updated_at FROM user_stats WHERE user_id = $1")).
 		WithArgs(userID).
 		WillReturnError(sql.ErrNoRows)
+	createdAt := time.Now().UTC().Truncate(time.Microsecond)
+	mock.ExpectQuery(regexp.QuoteMeta("INSERT INTO user_stats(user_id) VALUES ($1) ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id RETURNING user_id, completed_habits, completed_routines, current_habit_streak, longest_habit_streak, current_routine_streak, longest_routine_streak, created_at, updated_at")).
+		WithArgs(userID).
+		WillReturnRows(sqlmock.NewRows([]string{"user_id", "completed_habits", "completed_routines", "current_habit_streak", "longest_habit_streak", "current_routine_streak", "longest_routine_streak", "created_at", "updated_at"}).
+			AddRow(userID, 0, 0, 0, 0, 0, 0, createdAt, createdAt))
+	expectStatsRefresh(mock, userID, 0, 0)
+	expectUserStats(mock, userID, db.UserStats{UserID: userID, CreatedAt: createdAt, UpdatedAt: createdAt})
 
 	queries := db.New(mockDB)
 	repo := repository.NewStatsRepository(queries)
 	service := NewStatsService(repo, &mockStatsUserServiceClient{}, nil)
 
 	stats, err := service.GetUserStats(context.Background(), userID)
-	if stats != (db.UserStats{}) {
-		t.Fatalf("GetUserStats() expected empty stats, got %#v", stats)
+	if err != nil {
+		t.Fatalf("GetUserStats() returned unexpected error: %v", err)
 	}
-	if !errors.Is(err, AppErr.ErrUserStatsNotFound) {
-		t.Fatalf("GetUserStats() error = %v, want %v", err, AppErr.ErrUserStatsNotFound)
+	if stats.UserID != userID || stats.CompletedHabits != 0 || stats.CompletedRoutines != 0 {
+		t.Fatalf("GetUserStats() did not initialize empty stats: %#v", stats)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("database expectations were not met: %v", err)

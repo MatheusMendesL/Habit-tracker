@@ -4,8 +4,9 @@ WORKDIR /app
 
 COPY . .
 
-WORKDIR /app/services/stats-service
+WORKDIR /app/backend/services/stats-service
 
+RUN go mod download
 RUN go install github.com/air-verse/air@latest
 
 EXPOSE 8083/tcp

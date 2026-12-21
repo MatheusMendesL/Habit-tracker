@@ -4,8 +4,9 @@ WORKDIR /app
 
 COPY . .
 
-WORKDIR /app/services/social-service
+WORKDIR /app/backend/services/social-service
 
+RUN go mod download
 RUN go install github.com/air-verse/air@latest
 
 EXPOSE 8081/tcp

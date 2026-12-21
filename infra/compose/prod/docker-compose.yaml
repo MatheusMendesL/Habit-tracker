@@ -1,141 +1,190 @@
 services:
-  redis:
-    image: redis:7
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-habit_tracker}
+      POSTGRES_USER: ${POSTGRES_USER:-habit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-habit-local}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../../../backend/services/user-service/db/schema/schema.sql:/docker-entrypoint-initdb.d/10-users.sql:ro
+      - ../../../infra/postgres/init/20-auth.sql:/docker-entrypoint-initdb.d/20-auth.sql:ro
+      - ../../../backend/services/habit-service/db/schema/schema.sql:/docker-entrypoint-initdb.d/30-habits.sql:ro
+      - ../../../infra/postgres/init/35-routine-logs.sql:/docker-entrypoint-initdb.d/35-routine-logs.sql:ro
+      - ../../../backend/services/social-service/db/schema/schema.sql:/docker-entrypoint-initdb.d/40-social.sql:ro
+      - ../../../backend/services/stats-service/db/schema/schema.sql:/docker-entrypoint-initdb.d/50-stats.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  certificate-init:
+    build:
+      context: ../../../infra/certs
+    volumes:
+      - grpc_certs:/certs
 
   auth-service:
-    restart: unless-stopped
-
     build:
-      context: ${ROUTE_DOCKER}/auth-service
+      context: ../../../backend/services/auth-service
       dockerfile: Dockerfile
-
-    env_file:
-      - ${ROUTE_DOCKER}/auth-service/.env
-
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-habit}:${POSTGRES_PASSWORD:-habit-local}@postgres:5432/${POSTGRES_DB:-habit_tracker}?sslmode=disable
+      DATABASE_SSL: "false"
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-local-only-change-this-secret}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-local-only-change-this-refresh-secret}
     depends_on:
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
 
   user-service:
-    restart: unless-stopped
-
     build:
-      context: ${ROUTE_ROOT}
+      context: ../../../
       dockerfile: backend/services/user-service/Dockerfile
-
-    env_file:
-      - ${ROUTE_DOCKER}/user-service/.env
-
     environment:
       SERVICE_NAME: user-service
-
+      TYPE: tcp
+      PORT: :8080
+      TYPEDB: pgx
+      DBSTRING: postgres://${POSTGRES_USER:-habit}:${POSTGRES_PASSWORD:-habit-local}@postgres:5432/${POSTGRES_DB:-habit_tracker}?sslmode=disable
     volumes:
-      - ${ROUTE_DOCKER}/user-service/cert:/app/cert:ro
+      - grpc_certs:/app/cert:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      certificate-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
   social-service:
-    restart: unless-stopped
-
     build:
-      context: ${ROUTE_ROOT}
+      context: ../../../
       dockerfile: backend/services/social-service/Dockerfile
-
-    env_file:
-      - ${ROUTE_DOCKER}/social-service/.env
-
     environment:
       SERVICE_NAME: social-service
+      TYPE: tcp
+      PORT: :8081
+      TYPEDB: pgx
+      DBSTRING: postgres://${POSTGRES_USER:-habit}:${POSTGRES_PASSWORD:-habit-local}@postgres:5432/${POSTGRES_DB:-habit_tracker}?sslmode=disable
       USER_SERVICE_ADDR: user-service:8080
-
     volumes:
-      - ${ROUTE_DOCKER}/social-service/cert:/app/cert:ro
-
+      - grpc_certs:/app/cert:ro
     depends_on:
-      - user-service
+      postgres:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      certificate-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
   habit-service:
-    restart: unless-stopped
-
     build:
-      context: ${ROUTE_ROOT}
+      context: ../../../
       dockerfile: backend/services/habit-service/Dockerfile
-
-    env_file:
-      - ${ROUTE_DOCKER}/habit-service/.env
-
     environment:
       SERVICE_NAME: habit-service
+      TYPE: tcp
+      PORT: :8082
+      TYPEDB: pgx
+      DBSTRING: postgres://${POSTGRES_USER:-habit}:${POSTGRES_PASSWORD:-habit-local}@postgres:5432/${POSTGRES_DB:-habit_tracker}?sslmode=disable
       USER_SERVICE_ADDR: user-service:8080
-
     volumes:
-      - ${ROUTE_DOCKER}/habit-service/cert:/app/cert:ro
-
+      - grpc_certs:/app/cert:ro
     depends_on:
-      - user-service
+      postgres:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      certificate-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
   stats-service:
-    restart: unless-stopped
-
     build:
-      context: ${ROUTE_ROOT}
+      context: ../../../
       dockerfile: backend/services/stats-service/Dockerfile
-
-    env_file:
-      - ${ROUTE_DOCKER}/stats-service/.env
-
     environment:
       SERVICE_NAME: stats-service
+      TYPE: tcp
+      PORT: :8083
+      TYPEDB: pgx
+      DBSTRING: postgres://${POSTGRES_USER:-habit}:${POSTGRES_PASSWORD:-habit-local}@postgres:5432/${POSTGRES_DB:-habit_tracker}?sslmode=disable
       USER_SERVICE_ADDR: user-service:8080
       HABIT_SERVICE_ADDR: habit-service:8082
-
     volumes:
-      - ${ROUTE_DOCKER}/stats-service/cert:/app/cert:ro
-
+      - grpc_certs:/app/cert:ro
     depends_on:
-      - habit-service
-      - user-service
-
-  gateway:
+      postgres:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      habit-service:
+        condition: service_started
+      certificate-init:
+        condition: service_completed_successfully
     restart: unless-stopped
 
+  gateway:
     build:
-      context: ${ROUTE_ROOT}/backend
-      dockerfile: gateway/Dockerfile
-
-    env_file:
-      - ${ROUTE_ROOT}/backend/gateway/.env
-
+      context: ../../../
+      dockerfile: backend/gateway/Dockerfile
     environment:
       SERVICE_NAME: gateway
-      PORT: ":8084"
+      PORT: :8084
+      TLS_CA_CERT_PATH: /app/cert/ca-cert.pem
       USER_SERVICE_ADDR: user-service:8080
       SOCIAL_SERVICE_ADDR: social-service:8081
       HABIT_SERVICE_ADDR: habit-service:8082
       STATS_SERVICE_ADDR: stats-service:8083
-      TLS_CA_CERT_PATH: /app/cert/ca-cert.pem
-
-    ports:
-      - "8084:8084/tcp"
-
+      JWT_SECRET: ${JWT_SECRET:-local-only-change-this-secret}
+    volumes:
+      - grpc_certs:/app/cert:ro
     depends_on:
-      - user-service
-      - social-service
-      - habit-service
-      - stats-service
-
-  nginx:
+      user-service:
+        condition: service_started
+      social-service:
+        condition: service_started
+      habit-service:
+        condition: service_started
+      stats-service:
+        condition: service_started
+      certificate-init:
+        condition: service_completed_successfully
+    ports:
+      - "8084:8084"
     restart: unless-stopped
 
+  frontend:
     build:
-      context: ../../nginx
+      context: ../../../frontend
       dockerfile: Dockerfile
-
-    ports:
-      - "80:80"
-
     depends_on:
-      - auth-service
-      - gateway
-      - user-service
-      - social-service
-      - habit-service
-      - stats-service
+      gateway:
+        condition: service_started
+      auth-service:
+        condition: service_started
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  grpc_certs:

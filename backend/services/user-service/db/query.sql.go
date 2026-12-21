@@ -84,7 +84,8 @@ WHERE
     (name ILIKE '%' || $1 || '%' OR $1 = '')
   AND
     (email ILIKE '%' || $2 || '%' OR $2 = '')
-    LIMIT 20
+ORDER BY name, email, id
+LIMIT 100
 `
 
 type SearchUserParams struct {

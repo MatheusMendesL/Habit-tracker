@@ -10,7 +10,8 @@ WHERE
     (name ILIKE '%' || sqlc.arg(name) || '%' OR sqlc.arg(name) = '')
   AND
     (email ILIKE '%' || sqlc.arg(email) || '%' OR sqlc.arg(email) = '')
-    LIMIT 20;
+ORDER BY name, email, id
+LIMIT 100;
 
 -- name: UpdateUser :exec
 UPDATE users

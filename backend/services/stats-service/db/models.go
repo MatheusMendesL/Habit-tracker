@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
-type UserStats struct {
+type UserStat struct {
 	UserID               uuid.UUID
 	CompletedHabits      int32
 	CompletedRoutines    int32

@@ -100,8 +100,19 @@ func (s *StatsService) GetUserStats(ctx context.Context, userID uuid.UUID) (db.U
 		return db.UserStats{}, err
 	}
 
-	stats, err := s.repo.GetUserStats(ctx, userID)
-	return stats, ReturnError(err, AppErr.ErrUserStatsNotFound)
+	_, err = s.repo.GetUserStats(ctx, userID)
+	if errors.Is(err, AppErr.ErrUserStatsNotFound) {
+		if _, err := s.repo.CreateUserStats(ctx, userID); err != nil {
+			return db.UserStats{}, err
+		}
+	} else if err != nil {
+		return db.UserStats{}, err
+	}
+
+	if err := s.repo.RefreshUserStats(ctx, userID); err != nil {
+		return db.UserStats{}, err
+	}
+	return s.repo.GetUserStats(ctx, userID)
 }
 
 func (s *StatsService) DeleteUserStats(ctx context.Context, userID uuid.UUID) error {
@@ -109,7 +120,15 @@ func (s *StatsService) DeleteUserStats(ctx context.Context, userID uuid.UUID) er
 		return AppErr.ErrInvalidArgument
 	}
 
-	_, err := s.GetUserStats(ctx, userID)
+	_, err := s.GetUserByID(ctx, &pbUser.GetUserByIDRequest{UserId: userID.String()})
+	if err != nil {
+		if status.Code(err) == codes.NotFound {
+			return AppErr.ErrUserNotFound
+		}
+		return err
+	}
+
+	_, err = s.repo.GetUserStats(ctx, userID)
 
 	if err = ReturnError(err, AppErr.ErrUserStatsNotFound); err != nil {
 		return err
