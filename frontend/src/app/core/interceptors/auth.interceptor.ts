@@ -6,9 +6,11 @@ import { AuthService } from '../services/auth.service';
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
   const isAuthRequest = request.url.includes('/auth/');
+  // Logout is protected by the access token so the server can revoke the refresh token.
+  const needsToken = !isAuthRequest || request.url.endsWith('/auth/logout');
   const token = auth.accessToken();
   const authenticatedRequest =
-    token && !isAuthRequest
+    token && needsToken
       ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
       : request;
 

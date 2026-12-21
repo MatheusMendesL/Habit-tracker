@@ -1,28 +1,164 @@
-<div class="page-header">
-  <div>
-    <p class="eyebrow">CONTA</p>
-    <h1>Meu perfil</h1>
-    <p class="muted">Gerencie suas informações pessoais.</p>
-  </div>
-</div>
-@if (message()) {
-  <div class="success-box">{{ message() }}</div>
-}
-@if (error()) {
-  <div class="error-box">{{ error() }}</div>
-}
-<section class="profile-card panel">
-  <div class="profile-cover"></div>
-  <div class="profile-info">
-    <div class="big-avatar">{{ (user()?.name || 'U').charAt(0).toUpperCase() }}</div>
-    <div>
-      <h2>{{ user()?.name }}</h2>
-      <p>{{ user()?.email }}</p>
+<div class="page">
+  <header class="page-header">
+    <div class="page-header__text">
+      <span class="eyebrow">Conta</span>
+      <h1 class="display">Meu perfil</h1>
+      <p class="lead">Seus dados, conquistas e preferências.</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="identity">
+      <div class="identity__card">
+        <app-avatar [name]="user()?.name || ''" [size]="88" />
+        <h2>{{ user()?.name }}</h2>
+        <p>{{ user()?.email }}</p>
+        <div class="identity__social">
+          <a routerLink="/social" [queryParams]="{ tab: 'followers' }">
+            <strong>{{ followers() }}</strong> seguidores
+          </a>
+          <span aria-hidden="true">·</span>
+          <a routerLink="/social" [queryParams]="{ tab: 'following' }">
+            <strong>{{ following() }}</strong> seguindo
+          </a>
+        </div>
+        @if (user(); as me) {
+          <a class="btn btn--sm btn--block" [routerLink]="['/social/profile', me.id]">
+            Ver perfil público
+          </a>
+        }
+      </div>
+
+      <div class="achievements">
+        <h3>Conquistas</h3>
+        <ul>
+          <li>
+            <span class="ach-icon tone-ember"><app-icon name="flame" [size]="18" /></span>
+            <div>
+              @let habitBest = stats()?.longest_habit_streak ?? 0;
+              <strong>{{ habitBest }} {{ habitBest === 1 ? 'dia' : 'dias' }}</strong>
+              <small>maior sequência de hábitos</small>
+            </div>
+          </li>
+          <li>
+            <span class="ach-icon tone-brand"><app-icon name="check-circle" [size]="18" /></span>
+            <div>
+              <strong>{{ stats()?.completed_habits ?? 0 }}</strong>
+              <small>hábitos concluídos</small>
+            </div>
+          </li>
+          <li>
+            <span class="ach-icon tone-sky"><app-icon name="layers" [size]="18" /></span>
+            <div>
+              <strong>{{ stats()?.completed_routines ?? 0 }}</strong>
+              <small>rotinas concluídas</small>
+            </div>
+          </li>
+          <li>
+            <span class="ach-icon tone-plum"><app-icon name="trophy" [size]="18" /></span>
+            <div>
+              @let routineBest = stats()?.longest_routine_streak ?? 0;
+              <strong>{{ routineBest }} {{ routineBest === 1 ? 'dia' : 'dias' }}</strong>
+              <small>maior sequência de rotinas</small>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <div class="stack">
+      <section class="card">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">Informações pessoais</h2>
+            <p class="card__subtitle">Como você aparece para a comunidade.</p>
+          </div>
+        </div>
+        <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <label class="field">
+            <span class="field__label">Nome</span>
+            <span class="field__control">
+              <app-icon class="field__icon" name="user" [size]="18" />
+              <input
+                class="input input--icon"
+                formControlName="name"
+                autocomplete="name"
+                [class.is-invalid]="invalid('name')"
+              />
+            </span>
+            @if (invalid('name')) {
+              <span class="field__error">Informe seu nome.</span>
+            }
+          </label>
+          <label class="field">
+            <span class="field__label">E-mail</span>
+            <span class="field__control">
+              <app-icon class="field__icon" name="mail" [size]="18" />
+              <input
+                class="input input--icon"
+                formControlName="email"
+                type="email"
+                autocomplete="email"
+                [class.is-invalid]="invalid('email')"
+              />
+            </span>
+            @if (invalid('email')) {
+              <span class="field__error">Informe um e-mail válido.</span>
+            }
+          </label>
+          <div class="form__actions">
+            <button class="btn btn--ghost" type="button" (click)="discard()" [disabled]="form.pristine || saving()">
+              Descartar
+            </button>
+            <button class="btn btn--primary" type="submit" [disabled]="form.pristine || saving()">
+              {{ saving() ? 'Salvando...' : 'Salvar alterações' }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">Aparência</h2>
+            <p class="card__subtitle">Escolha o tema que é mais confortável para você.</p>
+          </div>
+        </div>
+        <div class="themes" role="radiogroup" aria-label="Tema">
+          <button
+            type="button"
+            role="radio"
+            class="theme"
+            [class.is-active]="theme.theme() === 'light'"
+            [attr.aria-checked]="theme.theme() === 'light'"
+            (click)="theme.theme.set('light')"
+          >
+            <span class="theme__preview theme__preview--light"><span></span><span></span></span>
+            <span class="theme__label"><app-icon name="sun" [size]="16" /> Claro</span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            class="theme"
+            [class.is-active]="theme.theme() === 'dark'"
+            [attr.aria-checked]="theme.theme() === 'dark'"
+            (click)="theme.theme.set('dark')"
+          >
+            <span class="theme__preview theme__preview--dark"><span></span><span></span></span>
+            <span class="theme__label"><app-icon name="moon" [size]="16" /> Escuro</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="card session">
+        <div>
+          <h2 class="card__title">Sessão</h2>
+          <p class="card__subtitle">Encerre a sessão neste dispositivo.</p>
+        </div>
+        <button class="btn btn--danger-outline" type="button" (click)="logout()">
+          <app-icon name="logout" [size]="16" /> Sair da conta
+        </button>
+      </section>
     </div>
   </div>
-  <form [formGroup]="form" (ngSubmit)="save()">
-    <label>Nome<input formControlName="name" /></label
-    ><label>E-mail<input formControlName="email" type="email" /></label
-    ><button class="primary-button" [disabled]="form.invalid">Salvar alterações</button>
-  </form>
-</section>
+</div>
