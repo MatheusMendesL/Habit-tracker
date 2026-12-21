@@ -62,10 +62,12 @@ const fmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
     :host {
       display: grid;
       gap: 12px;
-      --cell: 13px;
+      container-type: inline-size;
       --gap: 4px;
     }
     .heatmap {
+      /* Grow cells to fill the card, between 11px and 22px. */
+      --cell: clamp(11px, calc((100cqi - 40px) / var(--weeks) - var(--gap)), 22px);
       display: grid;
       grid-template-columns: auto 1fr;
       grid-template-rows: auto 1fr;
@@ -93,6 +95,9 @@ const fmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
       font-size: 10px;
       line-height: var(--cell);
     }
+    .days span {
+      height: var(--cell);
+    }
     .grid {
       display: grid;
       grid-auto-flow: column;
@@ -108,7 +113,7 @@ const fmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
       display: block;
       width: var(--cell);
       height: var(--cell);
-      border-radius: 3px;
+      border-radius: calc(var(--cell) / 4);
       background: var(--heat-0);
       transition: transform 0.15s var(--ease);
     }
@@ -143,6 +148,7 @@ const fmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
     .legend .cell {
       width: 11px;
       height: 11px;
+      border-radius: 3px;
     }
     .legend span:first-child {
       margin-right: 4px;
@@ -152,7 +158,6 @@ const fmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
     }
     @media (max-width: 640px) {
       :host {
-        --cell: 11px;
         --gap: 3px;
       }
     }

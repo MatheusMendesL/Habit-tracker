@@ -307,7 +307,7 @@
 
 .consistency {
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(220px, 1fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr);
   gap: var(--space-8);
   align-items: center;
 }

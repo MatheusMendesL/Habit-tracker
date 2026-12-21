@@ -1,43 +1,123 @@
-<div class="page-header">
-  <div>
-    <p class="eyebrow">PROGRESSO</p>
-    <h1>Histórico</h1>
-    <p class="muted">Veja as pequenas vitórias que você acumulou.</p>
-  </div>
+<div class="page">
+  <header class="page-header">
+    <div class="page-header__text">
+      <span class="eyebrow">Sua jornada</span>
+      <h1 class="display">Histórico</h1>
+      <p class="lead">Tudo o que você já concluiu, dia após dia.</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="summary">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="skeleton" style="height: 96px"></div>
+      }
+    </div>
+    <div class="skeleton" style="height: 220px"></div>
+    <div class="skeleton" style="height: 320px"></div>
+  } @else if (error()) {
+    <div class="card empty">
+      <span class="empty__icon"><app-icon name="alert" [size]="26" /></span>
+      <p class="empty__title">{{ error() }}</p>
+      <button class="btn" (click)="loading.set(true); load()">Tentar novamente</button>
+    </div>
+  } @else {
+    <div class="summary">
+      <div class="summary__item">
+        <span class="summary__icon tone-brand"><app-icon name="check-circle" [size]="18" /></span>
+        <strong>{{ summary().total }}</strong>
+        <small>conclusões no total</small>
+      </div>
+      <div class="summary__item">
+        <span class="summary__icon tone-sky"><app-icon name="calendar" [size]="18" /></span>
+        <strong>{{ summary().activeDays }}</strong>
+        <small>dias ativos</small>
+      </div>
+      <div class="summary__item">
+        <span class="summary__icon tone-ember"><app-icon name="flame" [size]="18" /></span>
+        <strong>{{ summary().bestRun }}</strong>
+        <small>maior sequência (dias)</small>
+      </div>
+      <div class="summary__item">
+        <span class="summary__icon tone-plum"><app-icon name="trending-up" [size]="18" /></span>
+        <strong>{{ summary().thisMonth }}</strong>
+        <small>conclusões este mês</small>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card__header">
+        <div>
+          <h2 class="card__title">Mapa de atividade</h2>
+          <p class="card__subtitle">
+            @if (summary().busiest; as busiest) {
+              Dia mais produtivo: {{ busiest.label }} ({{ busiest.count }} conclusões)
+            } @else {
+              Seus check-ins aparecem aqui.
+            }
+          </p>
+        </div>
+      </div>
+      <app-heatmap [counts]="heat()" [weeks]="40" />
+    </section>
+
+    <section class="card">
+      <div class="card__header timeline-head">
+        <h2 class="card__title">Linha do tempo</h2>
+        <div class="filters" role="group" aria-label="Filtrar">
+          <button class="chip chip--button" [class.is-active]="filter() === 'all'" (click)="setFilter('all')">
+            Tudo <span class="count">{{ counts().all }}</span>
+          </button>
+          <button class="chip chip--button" [class.is-active]="filter() === 'habit'" (click)="setFilter('habit')">
+            Hábitos <span class="count">{{ counts().habit }}</span>
+          </button>
+          <button
+            class="chip chip--button"
+            [class.is-active]="filter() === 'routine'"
+            (click)="setFilter('routine')"
+          >
+            Rotinas <span class="count">{{ counts().routine }}</span>
+          </button>
+        </div>
+      </div>
+
+      @if (!groups().length) {
+        <div class="empty">
+          <span class="empty__icon"><app-icon name="history" [size]="26" /></span>
+          <p class="empty__title">Nada por aqui ainda</p>
+          <p class="empty__text">Conclua um hábito hoje e ele aparece nesta linha do tempo.</p>
+          <a class="btn btn--primary" routerLink="/dashboard">Ir para o check-in</a>
+        </div>
+      } @else {
+        <ol class="timeline">
+          @for (group of shownGroups(); track group.key) {
+            <li class="day">
+              <div class="day__head">
+                <span class="day__dot"></span>
+                <h3>{{ group.label }}</h3>
+                <span class="badge badge--neutral">{{ group.items.length }}</span>
+              </div>
+              <ul class="entries">
+                @for (item of group.items; track item.id) {
+                  <li class="entry">
+                    <span class="entry__icon" [class.is-routine]="item.kind === 'routine'">
+                      <app-icon [name]="item.kind === 'habit' ? 'check' : 'layers'" [size]="15" [stroke]="2.5" />
+                    </span>
+                    <span class="entry__name">{{ item.name }}</span>
+                    <span class="entry__kind">{{ item.kind === 'habit' ? 'Hábito' : 'Rotina' }}</span>
+                    <time [attr.datetime]="item.date">{{ item.date | date: 'HH:mm' }}</time>
+                  </li>
+                }
+              </ul>
+            </li>
+          }
+        </ol>
+        @if (groups().length > shownGroups().length) {
+          <button class="btn btn--block more" type="button" (click)="showMore()">
+            Carregar mais dias
+          </button>
+        }
+      }
+    </section>
+  }
 </div>
-@if (loading()) {
-  <div class="loading">Carregando histórico...</div>
-} @else if (error()) {
-  <div class="error">{{ error() }}</div>
-} @else {
-  <div class="history-grid">
-    <section class="panel">
-      <h2>Conclusões de hábitos</h2>
-      @for (item of habitEntries(); track item.id) {
-        <div class="history-row">
-          <span class="dot">✓</span>
-          <div>
-            <strong>{{ item.name }}</strong
-            ><small>{{ item.date | date: 'dd/MM/yyyy, HH:mm' }}</small>
-          </div>
-        </div>
-      } @empty {
-        <div class="empty">Nenhuma conclusão registrada.</div>
-      }
-    </section>
-    <section class="panel">
-      <h2>Conclusões de rotinas</h2>
-      @for (item of routineEntries(); track item.id) {
-        <div class="history-row">
-          <span class="dot routine">✓</span>
-          <div>
-            <strong>{{ item.name }}</strong
-            ><small>{{ item.date | date: 'dd/MM/yyyy, HH:mm' }}</small>
-          </div>
-        </div>
-      } @empty {
-        <div class="empty">Nenhuma conclusão registrada.</div>
-      }
-    </section>
-  </div>
-}
